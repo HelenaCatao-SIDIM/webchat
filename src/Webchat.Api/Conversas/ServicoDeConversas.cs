@@ -346,7 +346,13 @@ public sealed class ServicoDeConversas(
         Tipo = tipo,
         Autor = autor,
         Em = em,
-        Dados = dados is null ? null : System.Text.Json.JsonSerializer.Serialize(dados),
+        Dados = dados is null ? null : System.Text.Json.JsonSerializer.Serialize(dados, DadosDoEvento),
+    };
+
+    /// <summary>Campos vazios ficam de fora dos dados do evento.</summary>
+    private static readonly System.Text.Json.JsonSerializerOptions DadosDoEvento = new()
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
     /// <summary>Tira espaços das pontas, padroniza a quebra de linha e remove caracteres de controle (o banco não aceita o nulo).</summary>

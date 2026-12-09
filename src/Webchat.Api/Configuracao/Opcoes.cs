@@ -50,6 +50,18 @@ public sealed class IaOptions
     /// <summary>IA simulada, para desenvolvimento e testes. Nenhum teste chama uma IA de verdade.</summary>
     public bool Simulada { get; set; }
     public int AtrasoSimuladoMs { get; set; } = 1500;
+
+    /// <summary>Endereço absoluto <c>http</c> ou <c>https</c>.</summary>
+    public bool TemEndereco(out Uri endereco)
+    {
+        endereco = null!;
+        if (!Uri.TryCreate(Endereco, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return false;
+        endereco = uri;
+        return true;
+    }
+
+    /// <summary>Simulada, ou com endereço e credencial: só assim o sistema tem IA (RN-IA-01).</summary>
+    public bool Completa() => Simulada || (TemEndereco(out _) && !string.IsNullOrWhiteSpace(Credencial));
 }
 
 /// <summary>Trabalhadores em segundo plano (ADR-006).</summary>

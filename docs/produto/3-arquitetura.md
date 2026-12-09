@@ -55,7 +55,7 @@ O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
 | Passe | `Passe/` | Confere o passe, a chave geral e se o sistema tem IA (RN-BO-02, RN-IA-01) | Emitir passe (é do SINC; em desenvolvimento, a página de teste) |
 | Conversas | `Conversas/` | Abre, retoma, encerra; grava mensagens e eventos; limites (capítulo 5) | Chamar a IA na requisição |
 | Trabalhador da IA | `Trabalho/` | Pega perguntas pendentes, chama a IA, grava resposta ou falha (ADR-006); encerra as conversas inativas | Decidir o texto de encaminhamento (vem da configuração dos textos) |
-| Clientes de IA | `Ia/` | Um por sistema, no contrato do ADR-007; no M1, só a IA simulada | Guardar estado |
+| Clientes de IA | `Ia/` | Um por sistema, no contrato do ADR-007: a IA simulada ou o cliente HTTP, com endereço e credencial da configuração; lê a resposta e descarta texto que cita WhatsApp ou telefone (RN-IA-05) | Guardar estado; tentar de novo sozinho (RN-IA-04) |
 | Dados | `Dados/` | Contexto do EF, entidades e migrações do banco do webchat | Tocar no banco da plataforma |
 | Plataforma | (M4) | Lê usuários, papéis, permissões e nomes; grava o catálogo de permissões do webchat (ADR-003) | Criar ou alterar tabelas da plataforma |
 | Administração | (M4) | Login, lista, indicadores, detalhe com o caminho da IA (capítulo 7) | Editar conversas |
@@ -82,7 +82,7 @@ Construído fora deste repositório:
 |---|---|---|---|
 | Pessoa no ERP | Passe do chat no cabeçalho `Authorization` | Só a própria conversa (RN-CV-01) | ADR-004 |
 | Usuário da SIDIM | E-mail e senha da plataforma; cookie do webchat | O que as permissões `webchat.*` dão (RN-AD-02) | ADR-003 |
-| Webchat → IA | Credencial por sistema, no cabeçalho | Perguntar | ADR-007 |
+| Webchat → IA | `Authorization: Bearer <credencial>` por sistema, só pelo servidor | Perguntar | ADR-007 |
 | Webchat → plataforma | Usuário de banco `webchat`, permissões aplicadas pelo SINC | Ler cadastros; gravar o próprio catálogo | ADR-003 |
 
 ## Consistência, eventos e jobs
@@ -91,20 +91,22 @@ Construído fora deste repositório:
 - Toda alteração da conversa aberta trava a linha dela (`FOR UPDATE`): duas abas da mesma pessoa não criam duas perguntas pendentes. Duas abas criando a primeira conversa ao mesmo tempo: o índice único recusa a segunda, que tenta de novo uma vez e encontra a primeira.
 - O trabalhador reserva uma pergunta por vez (`UPDATE ... WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED)`), até `Trabalho:ChamadasSimultaneas` ao mesmo tempo, e é acordado na hora por um sinal em memória quando chega pergunta (sem sinal, olha o banco a cada 5 segundos).
 - Ao iniciar o serviço: pendente há mais que o tempo limite da IA vira falha (motivo `reinicio`); as outras voltam para a fila. A cada minuto, pergunta em processamento além do tempo limite mais 60 segundos vira falha (motivo `sem_resposta`). Ao parar o serviço, a pergunta em andamento volta para a fila.
-- Falha da IA grava o evento `ia_falhou` com o motivo: `erro`, `tempo_limite`, `resposta_invalida` (fora do contrato), `sem_ia`, `reinicio` ou `sem_resposta`.
+- Falha da IA grava o evento `ia_falhou` com o motivo: `fora_do_ar` (conexão recusada ou que não abre em 10 segundos), `credencial_recusada` (HTTP 401 ou 403), `erro` (outra resposta de erro da IA ou falha inesperada), `tempo_limite`, `resposta_invalida` (fora do contrato), `sem_ia`, `reinicio` ou `sem_resposta`. Quando a IA respondeu com erro HTTP, os dados do evento levam `status_http`.
+- Texto da IA que cita WhatsApp ou telefone (o nome, o link `wa.me` ou número com DDD entre parênteses ou com o 55) não é mostrado: vale só o encaminhamento, com o motivo da IA ou `contato_externo`; o evento `ia_respondeu` leva `texto_descartado` e o resultado guardado continua como veio (RN-IA-05).
 - Encerramento por inatividade (RN-CV-11): ao abrir a janela (só a conversa daquela pessoa) e por uma rotina a cada `Trabalho:MinutosEntreVarredurasDeInativas` (padrão 5). Conversa com pergunta pendente não é encerrada.
 
 ## Disponibilidade e recuperação
 
 - Webchat fora do ar não afeta o SINC nem o ERP: a bolinha mostra o texto de indisponível (RN-BO-08).
 - IA fora do ar: a pergunta falha e a pessoa tenta de novo (RN-CV-09).
+- Chamada à IA (ADR-007): `POST` no `Endereco`, corpo `{ pergunta, historico: [{ papel, conteudo }], contexto: { sistema, tela?, erro? } }`, sem redirecionamento (a credencial não segue para outro endereço), conexão em até 10 segundos, resposta de até 4 MB; o tempo limite total é `Ias:<sistema>:TempoLimiteSegundos` (RN-IA-04).
 - Chave geral desliga tudo na hora (RN-BO-02); a liberação no SINC desliga por sistema e cliente (RN-BO-01).
 - Backup pela rotina noturna do servidor (ADR-010). Não há homologação (SINC QA-004): o piloto roda em produção com a liberação de um cliente só.
 
 ## Observabilidade
 
 - Log sem o conteúdo das conversas: nunca o texto, a pergunta enviada à IA nem a resposta (ADR-002). Registra id da pergunta, duração, sistema, tamanho e se precisou de pessoa. De uma exceção da IA, só o tipo (a mensagem pode repetir a pergunta). Um teste roda o fluxo inteiro com o log em nível Debug e confere que nenhum texto aparece.
-- A consulta curta da janela (ADR-006) não entra no log de aplicação: `Microsoft.AspNetCore` e `Microsoft.EntityFrameworkCore` ficam em Warning.
+- A consulta curta da janela (ADR-006) não entra no log de aplicação: `Microsoft.AspNetCore` e `Microsoft.EntityFrameworkCore` ficam em Warning; `System.Net.Http.HttpClient` (chamadas à IA) também. A credencial da IA nunca vai para o log.
 - Rota `GET /api/v1/saude` com a situação do banco e das IAs, sem dados de conversa.
 - Métricas do piloto vêm dos eventos, na administração (RN-AD-04).
 
@@ -163,7 +165,7 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 | `Chat:TamanhoMaximoMensagem`, `Chat:PerguntasPorHora`, `Chat:InatividadeMinutos`, `Chat:MensagensDeHistorico` | 1000, 20, 60, 10 | Limites (QA-004) |
 | `Chat:SegundosParaAvisoDeDemora`, `Chat:ConsultaACadaMs` | 20, 2500 | Janela |
 | `Chat:Textos:*` | Textos da Especificação | Saudação, encaminhamento, falha, indisponível, demora e limites (QA-003) |
-| `Ias:<sistema>:NomeDoSistema`, `Endereco`, `Credencial`, `TempoLimiteSegundos`, `Simulada`, `AtrasoSimuladoMs` | `TempoLimiteSegundos` 200 | Uma IA por sistema (ADR-007); `Credencial` é segredo |
+| `Ias:<sistema>:NomeDoSistema`, `Endereco`, `Credencial`, `TempoLimiteSegundos`, `Simulada`, `AtrasoSimuladoMs` | `TempoLimiteSegundos` 200 | Uma IA por sistema (ADR-007); `Credencial` é segredo (`Ias__serp__Credencial`). Conferida ao subir: IA de verdade precisa de `Endereco` `http` ou `https` completo e de `Credencial`; fora do desenvolvimento, `https` (ou na própria máquina) e credencial com 32 caracteres ou mais; IA simulada não sobe em produção |
 | `Trabalho:Ativo`, `Trabalho:ChamadasSimultaneas`, `Trabalho:MinutosEntreVarredurasDeInativas` | `true`, 2, 5 | Trabalhador da IA |
 | `Janela:QuadroPermitidoEm` | `https:` | `frame-ancestors` da janela |
 
@@ -177,8 +179,8 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 ## Implantação e ambientes
 
 - Produção no servidor do SINC, no modelo do ReportS (ADR-010): usuário `webchat`, `/var/www/webchat`, serviço `webchat-web` em `127.0.0.1:3200`, nginx em `webchat.sidim.com.br`, Let's Encrypt, banco `webchat_production`.
-- Desenvolvimento: `dotnet run --project src/Webchat.Api` (`http://localhost:5090`), PostgreSQL local com os bancos `webchat_development` e, a partir do M4, `plataforma_development` (criada pelas migrações do SINC), IA simulada ou SERPIA local. A página de teste `http://localhost:5090/dev/host` faz o papel do ERP com o `sinc.js`: escolhe pessoa, cliente, sistema, tipo de passe e tema; a IA simulada aceita comandos na pergunta (`[lenta:N]`, `[erro]`, `[falha-uma-vez]`, `[pessoa]`, `[pessoa-sem-texto]`, `[vazia]`, `[invalida]`, `[link]`).
-- Testes: `dotnet test` cria um banco `webchat_test_<id>` pelas migrações e o apaga no fim (servidor em `WEBCHAT_TEST_DB`; padrão, o PostgreSQL local). Nenhum teste chama uma IA de verdade. Os testes do texto da janela rodam com `node --test tests/janela/*.test.mjs`.
+- Desenvolvimento: `dotnet run --project src/Webchat.Api` (`http://localhost:5090`), PostgreSQL local com os bancos `webchat_development` e, a partir do M4, `plataforma_development` (criada pelas migrações do SINC), IA simulada, SERPIA simulado ou SERPIA local. O SERPIA simulado (`dotnet run --project tools/SerpiaSimulada`, `http://localhost:5080`) tem o mesmo `POST /api/chat` do SERPIA, exige a credencial do webchat e responde com a IA simulada, imitando pedido de atendente e xingamento; para usá-lo, o `appsettings.Local.json` do webchat leva `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a mesma `Credencial` do `tools/SerpiaSimulada/appsettings.json`. A página de teste `http://localhost:5090/dev/host` faz o papel do ERP com o `sinc.js`: escolhe pessoa, cliente, sistema, tipo de passe e tema; a IA simulada aceita comandos na pergunta (`[lenta:N]`, `[erro]`, `[falha-uma-vez]`, `[pessoa]`, `[pessoa-sem-texto]`, `[vazia]`, `[invalida]`, `[link]`).
+- Testes: `dotnet test` cria um banco `webchat_test_<id>` pelas migrações e o apaga no fim (servidor em `WEBCHAT_TEST_DB`; padrão, o PostgreSQL local). Nenhum teste chama uma IA de verdade: o cliente HTTP é testado contra um SERPIA falso, num servidor HTTP da própria máquina (`SerpiaFalsa`). Os testes do texto da janela rodam com `node --test tests/janela/*.test.mjs`.
 - Ordem de publicação quando os dois mudam: SINC primeiro (permissões na plataforma), depois o webchat.
 
 ## Status dos tópicos

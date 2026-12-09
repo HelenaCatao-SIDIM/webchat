@@ -30,15 +30,22 @@ public interface IClienteDeIa
     Task<string> PerguntarAsync(PerguntaParaIa pergunta, CancellationToken ct);
 }
 
-/// <summary>O que o webchat usa da resposta da IA. O JSON inteiro fica guardado na mensagem.</summary>
-public sealed record RespostaDaIa(
+/// <summary>
+/// O que o webchat usa da resposta da IA. O JSON inteiro fica guardado na mensagem.
+/// <paramref name="TextoDescartado"/>: o texto citava contato fora do webchat e não é mostrado (RN-IA-05).
+/// </summary>
+public sealed partial record RespostaDaIa(
     string Texto,
     bool PrecisaDePessoa,
     string? MotivoEncaminhamento,
     string? Classificacao,
-    string? Confianca)
+    string? Confianca,
+    bool TextoDescartado = false)
 {
     public const int TamanhoMaximoDoTexto = 20_000;
+
+    /// <summary>Motivo quando o webchat descarta um texto que mandava a pessoa para fora do webchat.</summary>
+    public const string MotivoContatoExterno = "contato_externo";
 
     /// <summary>Lê o formato do SERPIA (<c>ResultadoInvestigacao</c>). JSON fora do formato vira <see cref="RespostaInvalida"/>.</summary>
     public static RespostaDaIa Ler(string json)
@@ -58,19 +65,39 @@ public sealed record RespostaDaIa(
 
             var precisa = resposta.TryGetProperty("necessitaIntervencaoHumana", out var marca)
                 && marca.ValueKind == JsonValueKind.True;
+            var motivo = Curto(Campo(resposta, "motivoEncaminhamento"));
+
+            // RN-IA-05, última barreira: a IA não manda a pessoa para WhatsApp nem telefone. Se mandar, o texto não
+            // aparece e vale só o encaminhamento do webchat (RN-CV-08). O JSON guardado continua como veio.
+            var descartado = CitaContatoExterno(texto);
+            if (descartado)
+            {
+                texto = "";
+                precisa = true;
+                motivo ??= MotivoContatoExterno;
+            }
 
             return new RespostaDaIa(
                 texto.Trim(),
                 precisa,
-                Curto(Campo(resposta, "motivoEncaminhamento")),
+                motivo,
                 Curto(Campo(resposta, "classificacao")),
-                Curto(Campo(resposta, "confianca")));
+                Curto(Campo(resposta, "confianca")),
+                descartado);
         }
         catch (JsonException e)
         {
             throw new RespostaInvalida(e.GetType().Name);
         }
     }
+
+    /// <summary>WhatsApp (o nome ou o link) ou telefone no formato com DDD entre parênteses ou com o 55 na frente.</summary>
+    public static bool CitaContatoExterno(string texto) => ContatoExterno().IsMatch(texto);
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"whats\s*app|wa\.me/|\(\s*\d{2}\s*\)\s*9?\s*\d{4}[\s.-]?\d{4}|\+\s*55[\s\d().-]{10,}|\b55\d{10,11}\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex ContatoExterno();
 
     private static string? Campo(JsonElement objeto, string nome) =>
         objeto.TryGetProperty(nome, out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;

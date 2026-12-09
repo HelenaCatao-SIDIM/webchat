@@ -9,7 +9,7 @@ Prompts para o agente de código: `_build_plan/milestones/<N>-<slug>/prompt.md`.
 | ID | Milestone | Entrega | Repositórios | Depende de | Bloqueios | Status |
 |---|---|---|---|---|---|---|
 | M1 | Base do webchat | A janela conversa com uma IA simulada, numa página de teste | webchat | — | nenhum | Entregue |
-| M2 | SERPIA ligado | Respostas reais da IA do SERP, sem WhatsApp | serpia, webchat | M1 | nenhum | Pronto para construir |
+| M2 | SERPIA ligado | Respostas reais da IA do SERP, sem WhatsApp | serpia, webchat | M1 | pasta `Projeto/` do SERPIA | Em construção |
 | M3 | Bolinha no SINC | Liberação no SINC Admin e bolinha com X no ERP abrindo a janela | sinc, webchat | M1 | nenhum | Pronto para construir |
 | M4 | Administração | Login da plataforma, lista de conversas e o caminho da IA | sinc, webchat | M1 | nenhum | Pronto para construir |
 | M5 | Abre no erro | A bolinha oferece explicar o erro da tela do SERP | sinc, webchat | M3 | QA-002 | Bloqueado |
@@ -61,6 +61,8 @@ Telas: nenhuma nova.
 Fora deste milestone: o SERPIA em produção (M6); o `contexto` com erro e tela (usado no M5).
 
 Bloqueios: nenhum. Para rodar o SERPIA localmente: uma cópia do código do SERP e a chave do modelo.
+
+Status: Em construção desde 09/12/2026. A parte do webchat está pronta (cliente HTTP da IA, SERPIA simulado); a do SERPIA espera os arquivos da pasta `src/AgenteSuporte.Api/Projeto/`, que não estão no repositório `serpia` (ADR-007, item 1). Registro: `_build_plan/milestones/2-serpia-ligado/milestone-log.md`.
 
 Pronto quando:
 - O SERPIA compila e passa nos testes a partir de um clone limpo do repositório `serpia`.

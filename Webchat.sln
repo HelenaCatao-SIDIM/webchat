@@ -11,6 +11,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{D099DB35
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Webchat.Tests", "tests\Webchat.Tests\Webchat.Tests.csproj", "{E73A750E-7CA0-4F64-A1B3-DEEC0964D089}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{AFD0DEFC-0822-46CE-A85C-67B96502C96A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SerpiaSimulada", "tools\SerpiaSimulada\SerpiaSimulada.csproj", "{C4E4CD8A-07E1-456B-892C-CBFFDA225320}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +32,14 @@ Global
 		{E73A750E-7CA0-4F64-A1B3-DEEC0964D089}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E73A750E-7CA0-4F64-A1B3-DEEC0964D089}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E73A750E-7CA0-4F64-A1B3-DEEC0964D089}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C4E4CD8A-07E1-456B-892C-CBFFDA225320}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C4E4CD8A-07E1-456B-892C-CBFFDA225320}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C4E4CD8A-07E1-456B-892C-CBFFDA225320}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C4E4CD8A-07E1-456B-892C-CBFFDA225320}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{35FD386E-A499-44EB-928A-08F29CD03CDC} = {DA33890A-ADD9-4A2F-82F4-3591D88B32C4}
 		{E73A750E-7CA0-4F64-A1B3-DEEC0964D089} = {D099DB35-F459-4D05-88B1-FE770222D9DC}
+		{C4E4CD8A-07E1-456B-892C-CBFFDA225320} = {AFD0DEFC-0822-46CE-A85C-67B96502C96A}
 	EndGlobalSection
 EndGlobal

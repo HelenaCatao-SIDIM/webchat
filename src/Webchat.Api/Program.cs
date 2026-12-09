@@ -32,7 +32,8 @@ servicos.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.Secao)
         && c.MensagensDeHistorico >= 0 && c.SegundosParaAvisoDeDemora > 0 && c.ConsultaACadaMs >= 500,
         "Chat: limites precisam ser positivos.")
     .ValidateOnStart();
-servicos.AddOptions<IasOptions>().BindConfiguration(IasOptions.Secao);
+servicos.AddOptions<IasOptions>().BindConfiguration(IasOptions.Secao).ValidateOnStart();
+servicos.AddSingleton<IValidateOptions<IasOptions>, ValidacaoDasIas>();
 servicos.AddOptions<TrabalhoOptions>().BindConfiguration(TrabalhoOptions.Secao);
 servicos.AddOptions<JanelaOptions>().BindConfiguration(JanelaOptions.Secao);
 
@@ -45,6 +46,19 @@ servicos.AddSingleton(TimeProvider.System);
 servicos.AddProblemDetails();
 servicos.AddPasseDoChat(builder.Configuration);
 servicos.AddSingleton<GeradorDePasse>();
+// Cliente da IA de verdade (ADR-007): o tempo limite é do trabalhador (RN-IA-04); sem redirecionamento, para a
+// credencial não seguir para outro endereço; conexão que não abre em 10 segundos é "fora do ar".
+servicos.AddHttpClient(ClienteHttpDeIa.NomeDoCliente, http =>
+    {
+        http.Timeout = Timeout.InfiniteTimeSpan;
+        http.MaxResponseContentBufferSize = ClienteHttpDeIa.TamanhoMaximoDaResposta;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        ConnectTimeout = ClienteHttpDeIa.TempoParaConectar,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    });
 servicos.AddSingleton<IFabricaDeClientesDeIa, FabricaDeClientesDeIa>();
 servicos.AddSingleton<CatalogoDeIas>();
 servicos.AddSingleton<SinalDePerguntas>();

@@ -6,6 +6,7 @@ Fonte oficial do comportamento do webchat e do Sidinho. Para o que é construíd
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| v1.2 | 09/12/2026 | M2: se um texto da IA citar WhatsApp ou telefone, o webchat não o mostra e vale só o encaminhamento (RN-IA-05). |
 | v1.1 | 09/12/2026 | Esclarecimentos do M1, sem mudar o que foi decidido: a conversa só é gravada na primeira pergunta (RN-CV-02); resposta da IA sem texto também encaminha (RN-CV-08); "Tentar de novo" só na última pergunta que falhou (RN-CV-09); o limite por hora conta perguntas novas e a mensagem recusada volta para a caixa (RN-CV-10); "Nova conversa" espera a resposta pendente e conversa esperando resposta não é encerrada por inatividade (RN-CV-11); o que vai no histórico para a IA (RN-IA-02); tipo da mensagem no modelo de dados (3). |
 | v1.0 | 09/12/2026 | Criação a partir de `regras-assistente-v1.md`, do capítulo 15 da branch `claude/pensive-cray-j6o6ok` do SINC e das decisões de 09/12/2026 com a Helena: webchat como serviço próprio, bolinha flutuante com X, Sidinho, uma IA por sistema (SERPIA no SERP), abertura no erro, avaliação das respostas, administração com os usuários da plataforma, piloto sem atendente humano. |
 
@@ -166,7 +167,7 @@ A janela do cliente, servida pelo webchat. Textos do Sidinho: QA-003.
 - **RN-IA-02**: O webchat chama a IA pelo servidor; o navegador nunca fala com ela. Manda só: a pergunta, as últimas mensagens da conversa (padrão 10, contando só as perguntas respondidas e os textos da IA; a saudação e o encaminhamento, que são textos do webchat, não vão), o sistema e, nas conversas abertas por erro, o texto do erro e a área da tela. Nunca manda o passe, o token do painel, o nome, o identificador da pessoa nem o cliente.
 - **RN-IA-03**: A IA responde no formato do ADR-007: texto para a pessoa, classificação, confiança, se precisa de pessoa e o motivo, e o caminho (passos, evidências, métricas). O webchat guarda tudo e mostra à pessoa só o texto (RN-CV-06), seguido do encaminhamento quando precisa de pessoa (RN-CV-08).
 - **RN-IA-04**: O webchat espera a IA até o tempo limite configurado (maior que o limite da própria IA; no SERPIA, 180 segundos). Não tenta de novo sozinho: quem tenta de novo é a pessoa (RN-CV-09).
-- **RN-IA-05**: A IA nunca decide o que acontece na conversa além da marca "precisa de pessoa" e do motivo: não cita WhatsApp, telefone nem link de atendimento, não muda a situação da conversa e não pede ação na tela. O texto de encaminhamento é do webchat (RN-CV-08).
+- **RN-IA-05**: A IA nunca decide o que acontece na conversa além da marca "precisa de pessoa" e do motivo: não cita WhatsApp, telefone nem link de atendimento, não muda a situação da conversa e não pede ação na tela. O texto de encaminhamento é do webchat (RN-CV-08). Se mesmo assim o texto da IA citar WhatsApp ou telefone, o webchat não mostra esse texto: aparece só o encaminhamento, como em "precisa de pessoa" sem orientação, com o motivo da IA ou `contato_externo`; o resultado completo continua guardado para a administração.
 
 ## 7. Administração
 

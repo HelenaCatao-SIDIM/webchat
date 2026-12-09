@@ -112,7 +112,7 @@ public sealed class RespondedorDePerguntas(
             var desde = pergunta.PendenteDesde ?? pergunta.EnviadaEm;
             if (agora - desde > ias.TempoLimite(pergunta.Conversa.Sistema))
             {
-                Falhar(db, pergunta, agora, "reinicio", null);
+                Falhar(db, pergunta, agora, MotivosDeFalha.Reinicio, null);
                 falharam++;
             }
             else
@@ -140,7 +140,7 @@ public sealed class RespondedorDePerguntas(
         var presas = emProcessamento
             .Where(m => !_emAndamento.ContainsKey(m.Id) && agora - m.ProcessandoDesde!.Value > ias.TempoLimite(m.Conversa.Sistema) + Folga)
             .ToList();
-        foreach (var pergunta in presas) Falhar(db, pergunta, agora, "sem_resposta", null);
+        foreach (var pergunta in presas) Falhar(db, pergunta, agora, MotivosDeFalha.SemResposta, null);
         if (presas.Count > 0)
         {
             await db.SaveChangesAsync(ct);
@@ -185,7 +185,7 @@ public sealed class RespondedorDePerguntas(
 
             if (!ias.TemIa(conversa.Sistema))
             {
-                Falhar(db, pergunta, relogio.GetUtcNow(), "sem_ia", null);
+                Falhar(db, pergunta, relogio.GetUtcNow(), MotivosDeFalha.SemIa, null);
                 await db.SaveChangesAsync(CancellationToken.None);
                 log.LogWarning("Pergunta {Pergunta} falhou: sistema {Sistema} sem IA configurada.", perguntaId, conversa.Sistema);
                 return;
@@ -203,13 +203,18 @@ public sealed class RespondedorDePerguntas(
                 }
                 catch (OperationCanceledException) when (!parar.IsCancellationRequested)
                 {
-                    await FalharAsync(db, pergunta, "tempo_limite", cronometro);
+                    await FalharAsync(db, pergunta, MotivosDeFalha.TempoLimite, cronometro);
+                    return;
+                }
+                catch (FalhaDaIa e)
+                {
+                    await FalharAsync(db, pergunta, e.Motivo, cronometro, e.StatusHttp is null ? null : $"HTTP {e.StatusHttp}", e.StatusHttp);
                     return;
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     // Só o tipo da exceção: a mensagem de um erro da IA pode repetir o texto da pergunta.
-                    await FalharAsync(db, pergunta, "erro", cronometro, e.GetType().Name);
+                    await FalharAsync(db, pergunta, MotivosDeFalha.Erro, cronometro, e.GetType().Name);
                     return;
                 }
             }
@@ -221,11 +226,13 @@ public sealed class RespondedorDePerguntas(
             }
             catch (RespostaInvalida)
             {
-                await FalharAsync(db, pergunta, "resposta_invalida", cronometro);
+                await FalharAsync(db, pergunta, MotivosDeFalha.RespostaInvalida, cronometro);
                 return;
             }
 
             await GravarRespostaAsync(db, pergunta, resposta, json, (int)cronometro.ElapsedMilliseconds, chat.Textos.Encaminhamento);
+            if (resposta.TextoDescartado)
+                log.LogWarning("Pergunta {Pergunta}: o texto da IA citava WhatsApp ou telefone e foi trocado pelo encaminhamento.", perguntaId);
             log.LogInformation(
                 "Pergunta {Pergunta} respondida em {DuracaoMs} ms ({Sistema}, {Tamanho} caracteres, precisa de pessoa: {PrecisaDePessoa}).",
                 perguntaId, cronometro.ElapsedMilliseconds, conversa.Sistema, resposta.Texto.Length, resposta.PrecisaDePessoa);
@@ -250,7 +257,7 @@ public sealed class RespondedorDePerguntas(
                     db.ChangeTracker.Clear();
                     var recarregada = await db.Mensagens.SingleAsync(m => m.Id == perguntaId, CancellationToken.None);
                     if (recarregada.SituacaoDaPergunta == SituacoesDaPergunta.Pendente)
-                        await FalharAsync(db, recarregada, "erro", cronometro);
+                        await FalharAsync(db, recarregada, MotivosDeFalha.Erro, cronometro);
                 }
                 catch (Exception gravar)
                 {
@@ -347,6 +354,7 @@ public sealed class RespondedorDePerguntas(
             classificacao = resposta.Classificacao,
             confianca = resposta.Confianca,
             precisa_de_pessoa = precisa,
+            texto_descartado = resposta.TextoDescartado ? true : (bool?)null,
         }));
         if (precisa)
         {
@@ -361,20 +369,20 @@ public sealed class RespondedorDePerguntas(
         await transacao.CommitAsync(CancellationToken.None);
     }
 
-    private async Task FalharAsync(WebchatDbContext db, Mensagem pergunta, string motivo, Stopwatch cronometro, string? erro = null)
+    private async Task FalharAsync(WebchatDbContext db, Mensagem pergunta, string motivo, Stopwatch cronometro, string? erro = null, int? statusHttp = null)
     {
-        Falhar(db, pergunta, relogio.GetUtcNow(), motivo, (int)cronometro.ElapsedMilliseconds);
+        Falhar(db, pergunta, relogio.GetUtcNow(), motivo, (int)cronometro.ElapsedMilliseconds, statusHttp);
         await db.SaveChangesAsync(CancellationToken.None);
         log.LogWarning("Pergunta {Pergunta} falhou em {DuracaoMs} ms: {Motivo} {Erro}.",
             pergunta.Id, cronometro.ElapsedMilliseconds, motivo, erro ?? "");
     }
 
     /// <summary>RN-CV-09: a pergunta fica como falha e a janela mostra "Tentar de novo".</summary>
-    private static void Falhar(WebchatDbContext db, Mensagem pergunta, DateTimeOffset agora, string motivo, int? duracaoMs)
+    private static void Falhar(WebchatDbContext db, Mensagem pergunta, DateTimeOffset agora, string motivo, int? duracaoMs, int? statusHttp = null)
     {
         pergunta.SituacaoDaPergunta = SituacoesDaPergunta.Falhou;
         pergunta.ProcessandoDesde = null;
         db.Eventos.Add(ServicoDeConversas.Evento(pergunta.ConversaId, pergunta.Id, TiposDeEvento.IaFalhou, Autores.Sistema, agora,
-            new { motivo, duracao_ms = duracaoMs }));
+            new { motivo, duracao_ms = duracaoMs, status_http = statusHttp }));
     }
 }

@@ -11,7 +11,11 @@ using Webchat.Passe;
 namespace Webchat.Tests.Infra;
 
 /// <summary>O webchat inteiro, em memória, sobre o banco de teste. Ambiente <c>Testing</c>: sem página de teste.</summary>
-public sealed class FabricaDoWebchat(BancoDeTeste banco, Dictionary<string, string?>? ajustes = null, IFabricaDeClientesDeIa? ia = null)
+public sealed class FabricaDoWebchat(
+    BancoDeTeste banco,
+    Dictionary<string, string?>? ajustes = null,
+    IFabricaDeClientesDeIa? ia = null,
+    string ambiente = "Testing")
     : WebApplicationFactory<Program>
 {
     public const string Segredo = "segredo-dos-testes-do-webchat-com-mais-de-32-bytes";
@@ -20,7 +24,7 @@ public sealed class FabricaDoWebchat(BancoDeTeste banco, Dictionary<string, stri
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(ambiente);
         builder.ConfigureAppConfiguration((_, configuracao) =>
         {
             var valores = new Dictionary<string, string?>

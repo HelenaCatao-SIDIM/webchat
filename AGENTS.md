@@ -5,11 +5,12 @@ Webchat da SIDIM: o serviço do Sidinho, o chat com IA dentro dos ERPs. A docume
 ## Estrutura
 
 - `src/Webchat.Api/` — serviço .NET 8 (ASP.NET Core), um projeto só:
-  - `Passe/` conferência do passe do chat; `Conversas/` regras e rotas da janela (`/api/v1/conversa`); `Trabalho/` trabalhador da IA e encerramento por inatividade; `Ia/` contrato com as IAs, IA simulada e catálogo; `Dados/` contexto do EF, entidades e `Migracoes/`; `Configuracao/` opções; `Dominio/` valores gravados no banco; `Seguranca/` cabeçalhos; `Saude/` `GET /api/v1/saude`.
+  - `Passe/` conferência do passe do chat; `Conversas/` regras e rotas da janela (`/api/v1/conversa`); `Trabalho/` trabalhador da IA e encerramento por inatividade; `Ia/` contrato com as IAs, cliente HTTP, IA simulada e catálogo; `Dados/` contexto do EF, entidades e `Migracoes/`; `Configuracao/` opções; `Dominio/` valores gravados no banco; `Seguranca/` cabeçalhos; `Saude/` `GET /api/v1/saude`.
   - `wwwroot/janela/` — a janela do cliente (HTML, CSS e JavaScript simples).
   - `HostDeTeste/` — página que faz o papel do ERP com o `sinc.js`, em `/dev/host`, só em desenvolvimento; não é publicada.
   - Administração (Razor Pages) e plataforma chegam no M4.
-- `tests/Webchat.Tests/` — xUnit com o serviço inteiro em memória (WebApplicationFactory) sobre um PostgreSQL de verdade e a IA simulada. `tests/janela/` — testes do texto da janela (Node).
+- `tests/Webchat.Tests/` — xUnit com o serviço inteiro em memória (WebApplicationFactory) sobre um PostgreSQL de verdade, com a IA simulada ou um SERPIA falso num servidor HTTP local (`Infra/SerpiaFalsa.cs`). `tests/janela/` — testes do texto da janela (Node).
+- `tools/SerpiaSimulada/` — SERPIA simulado para desenvolvimento: o `POST /api/chat` do SERPIA, com a credencial do webchat, respondido pela IA simulada. Nunca é publicado.
 - `deploy/` — modelos de serviço (systemd), nginx e `bin/deploy` (M6).
 - `docs/produto/` — documentação do produto (8 documentos). `docs/origem/` — material de origem, só leitura.
 - `_build_plan/` — prompts dos milestones e os registros de cada entrega (ver abaixo).
@@ -20,6 +21,7 @@ Webchat da SIDIM: o serviço do Sidinho, o chat com IA dentro dos ERPs. A docume
 - Build: `dotnet build`
 - Testes: `dotnet test` (cria e apaga um banco `webchat_test_<id>`; outro servidor em `WEBCHAT_TEST_DB`) e `node --test tests/janela/*.test.mjs`
 - Rodar: `dotnet run --project src/Webchat.Api` e abrir `http://localhost:5090/dev/host`
+- SERPIA simulado: `dotnet run --project tools/SerpiaSimulada` (`http://localhost:5080`) e, no `appsettings.Local.json` do webchat, `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a `Credencial` de `tools/SerpiaSimulada/appsettings.json`. O SERPIA de verdade usa o mesmo endereço.
 - Nova migração: `dotnet tool restore` uma vez, depois `dotnet tool run dotnet-ef migrations add <Nome> --project src/Webchat.Api --output-dir Dados/Migracoes`
 - Segredos locais em `src/Webchat.Api/appsettings.Local.json` (fora do Git) ou variáveis de ambiente (`Passe__Segredo`, `Ias__serp__Credencial`).
 

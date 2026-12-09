@@ -33,6 +33,12 @@ NOVO
 - Chave geral, passe do chat conferido pelo webchat e sistema sem IA recusado: a janela mostra o texto de indisponível. (RN-BO-02, RN-IA-01, ADR-004)
 - Conversas, mensagens e eventos gravados no banco do webchat; eventos só recebem inclusões; nada do texto das conversas vai para o log. (ADR-009)
 - Página de teste que faz o papel do ERP com o `sinc.js`, só em desenvolvimento.
+- O webchat chama a IA de verdade pelo servidor (M2): `POST` no endereço configurado, com a credencial do webchat, no contrato do ADR-007; o resultado inteiro (classificação, confiança, passos, evidências e métricas) fica guardado com a resposta. (RN-IA-02, RN-IA-03, ADR-007)
+- Falhas da IA gravadas com o motivo: fora do ar, credencial recusada, erro, tempo limite ou resposta fora do contrato; a janela mostra a falha com "Tentar de novo". (RN-CV-09)
+- Texto da IA que cita WhatsApp ou telefone não aparece na janela: vale só o encaminhamento do webchat. (RN-IA-05)
+- SERPIA simulado para desenvolvimento (`tools/SerpiaSimulada`), no mesmo contrato e com a mesma credencial do SERPIA.
 
 ALTERADO
 - Especificação v1.1: esclarecimentos de RN-CV-02, RN-CV-08 a RN-CV-11 e RN-IA-02 encontrados na construção do M1, sem mudar o que foi decidido.
+- Especificação v1.2: RN-IA-05 ganha a barreira do webchat contra texto com WhatsApp ou telefone.
+- O webchat não sobe com uma IA configurada pela metade (sem endereço ou credencial), com endereço `http` fora da própria máquina ou com a IA simulada em produção.
