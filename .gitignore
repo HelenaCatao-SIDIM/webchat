@@ -1,0 +1,22 @@
+# Build (só as pastas de compilação; bin/ na raiz fica livre para scripts)
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Segredos locais
+appsettings.Local.json
+*.env
+.env*
+
+# Logs
+*.log
+logs/
+
+# Sistema
+.DS_Store
+Thumbs.db
