@@ -50,15 +50,17 @@ O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
 
 ## Módulos e fronteiras
 
-| Módulo | Faz | Não faz |
-|---|---|---|
-| Passe | Confere o passe, a chave geral e se o sistema tem IA (RN-BO-02, RN-IA-01) | Emitir passe (é do SINC) |
-| Conversas | Abre, retoma, encerra; grava mensagens e eventos; limites (capítulo 5) | Chamar a IA na requisição |
-| Trabalhador da IA | Pega perguntas pendentes, chama a IA, grava resposta ou falha (ADR-006) | Decidir o texto de encaminhamento (é das Conversas) |
-| Clientes de IA | Um por sistema, no contrato do ADR-007 | Guardar estado |
-| Plataforma | Lê usuários, papéis, permissões e nomes; grava o catálogo de permissões do webchat (ADR-003) | Criar ou alterar tabelas da plataforma |
-| Administração | Login, lista, indicadores, detalhe com o caminho da IA (capítulo 7) | Editar conversas |
-| Janela | Interface do cliente (capítulo 5) | Guardar o passe fora da memória |
+| Módulo | Pasta (`src/Webchat.Api/`) | Faz | Não faz |
+|---|---|---|---|
+| Passe | `Passe/` | Confere o passe, a chave geral e se o sistema tem IA (RN-BO-02, RN-IA-01) | Emitir passe (é do SINC; em desenvolvimento, a página de teste) |
+| Conversas | `Conversas/` | Abre, retoma, encerra; grava mensagens e eventos; limites (capítulo 5) | Chamar a IA na requisição |
+| Trabalhador da IA | `Trabalho/` | Pega perguntas pendentes, chama a IA, grava resposta ou falha (ADR-006); encerra as conversas inativas | Decidir o texto de encaminhamento (vem da configuração dos textos) |
+| Clientes de IA | `Ia/` | Um por sistema, no contrato do ADR-007; no M1, só a IA simulada | Guardar estado |
+| Dados | `Dados/` | Contexto do EF, entidades e migrações do banco do webchat | Tocar no banco da plataforma |
+| Plataforma | (M4) | Lê usuários, papéis, permissões e nomes; grava o catálogo de permissões do webchat (ADR-003) | Criar ou alterar tabelas da plataforma |
+| Administração | (M4) | Login, lista, indicadores, detalhe com o caminho da IA (capítulo 7) | Editar conversas |
+| Janela | `wwwroot/janela/` | Interface do cliente (capítulo 5) | Guardar o passe fora da memória |
+| Página de teste | `HostDeTeste/` | Faz o papel do ERP com o `sinc.js`, só em desenvolvimento | Ser publicada |
 
 Construído fora deste repositório:
 - **SINC**: liberação por sistema e cliente e posição da bolinha no Admin; o Sidinho liberado na resposta de uma consulta que o painel já faz ao abrir; rota que emite o passe; bolinha, X, balão do erro e quadro no `sinc.js`; segredo do passe; migração da plataforma aceitando o produto `webchat`; `PermissoesDoWebchatNaPlataforma`. Cada entrega atualiza a documentação do SINC.
@@ -66,8 +68,10 @@ Construído fora deste repositório:
 
 ## Persistência e dados
 
-- Banco `webchat_production`: conversas, mensagens e eventos (Especificação 3, ADR-009). Migrações do EF aditivas em produção; backup antes de migração arriscada, como no SINC.
-- Eventos só recebem inclusões. Índices de eventos por conversa e por tipo e horário.
+- Banco `webchat_production`: conversas, mensagens e eventos (Especificação 3, ADR-009). Migrações do EF em `src/Webchat.Api/Dados/Migracoes/`, aditivas em produção; backup antes de migração arriscada, como no SINC. Nomes de tabela e coluna em `snake_case`.
+- Eventos só recebem inclusões: um gatilho no banco (`eventos_so_inclusao`) recusa UPDATE, DELETE e TRUNCATE. Índices de eventos por conversa e por tipo e horário.
+- O banco garante as regras de contagem: uma conversa aberta por pessoa, sistema e cliente (índice único parcial `situacao = 'aberta'`); uma pergunta pendente por conversa (índice único parcial); chave de envio única por conversa. Valores fixos (situação, origem, tipo, remetente, avaliação, autor) têm `CHECK`, já com os da fase 2.
+- Protocolo: sequência `conversas_protocolo_seq`, no formato `CH-000001`.
 - Banco em UTC; tela no horário de Brasília.
 - Nenhuma chave estrangeira cruza para a plataforma: sistema, `tenant_id` e `external_user_id` são valores simples.
 - O resultado completo da IA (diagnóstico, passos, métricas) fica com a resposta, em JSON.
@@ -83,10 +87,12 @@ Construído fora deste repositório:
 
 ## Consistência, eventos e jobs
 
-- Pergunta gravada e respondida na hora (202); a IA é chamada pelo trabalhador (ADR-006).
-- Uma pergunta pendente por conversa; chave de envio única por conversa.
-- Pendente há mais que o tempo limite, ao iniciar o serviço, vira falha.
-- Encerramento por inatividade (RN-CV-11) pode ser feito na abertura da janela ou por uma rotina do trabalhador; o resultado visível é o mesmo.
+- Pergunta gravada e respondida na hora (202); a IA é chamada pelo trabalhador (ADR-006). A conversa é criada na primeira pergunta, com a saudação e o evento `aberta`.
+- Toda alteração da conversa aberta trava a linha dela (`FOR UPDATE`): duas abas da mesma pessoa não criam duas perguntas pendentes. Duas abas criando a primeira conversa ao mesmo tempo: o índice único recusa a segunda, que tenta de novo uma vez e encontra a primeira.
+- O trabalhador reserva uma pergunta por vez (`UPDATE ... WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED)`), até `Trabalho:ChamadasSimultaneas` ao mesmo tempo, e é acordado na hora por um sinal em memória quando chega pergunta (sem sinal, olha o banco a cada 5 segundos).
+- Ao iniciar o serviço: pendente há mais que o tempo limite da IA vira falha (motivo `reinicio`); as outras voltam para a fila. A cada minuto, pergunta em processamento além do tempo limite mais 60 segundos vira falha (motivo `sem_resposta`). Ao parar o serviço, a pergunta em andamento volta para a fila.
+- Falha da IA grava o evento `ia_falhou` com o motivo: `erro`, `tempo_limite`, `resposta_invalida` (fora do contrato), `sem_ia`, `reinicio` ou `sem_resposta`.
+- Encerramento por inatividade (RN-CV-11): ao abrir a janela (só a conversa daquela pessoa) e por uma rotina a cada `Trabalho:MinutosEntreVarredurasDeInativas` (padrão 5). Conversa com pergunta pendente não é encerrada.
 
 ## Disponibilidade e recuperação
 
@@ -97,34 +103,82 @@ Construído fora deste repositório:
 
 ## Observabilidade
 
-- Log sem o conteúdo das conversas: nunca o texto, a pergunta enviada à IA nem a resposta (ADR-002). Registra duração, situação e tamanho.
-- A consulta curta da janela (ADR-006) não entra no log de aplicação, para não encher o log.
+- Log sem o conteúdo das conversas: nunca o texto, a pergunta enviada à IA nem a resposta (ADR-002). Registra id da pergunta, duração, sistema, tamanho e se precisou de pessoa. De uma exceção da IA, só o tipo (a mensagem pode repetir a pergunta). Um teste roda o fluxo inteiro com o log em nível Debug e confere que nenhum texto aparece.
+- A consulta curta da janela (ADR-006) não entra no log de aplicação: `Microsoft.AspNetCore` e `Microsoft.EntityFrameworkCore` ficam em Warning.
 - Rota `GET /api/v1/saude` com a situação do banco e das IAs, sem dados de conversa.
 - Métricas do piloto vêm dos eventos, na administração (RN-AD-04).
 
 ## Arquivos e API
 
-Rotas planejadas (o contrato exato é fechado no M1 e registrado aqui):
-
 | Quem chama | Autenticação | Rotas |
 |---|---|---|
-| Janela | Passe do chat | `GET /api/v1/conversa` (a aberta, com mensagens); `POST /api/v1/conversa/mensagens` (pergunta; 202); `POST /api/v1/conversa/mensagens/{id}/avaliacao`; `POST /api/v1/conversa/nova` |
+| Janela | Passe do chat | As rotas de `/api/v1/conversa`, abaixo (fechadas no M1) |
 | Monitoramento | Nenhuma | `GET /api/v1/saude` |
-| Equipe da SIDIM | Cookie do webchat | Páginas da administração (Razor Pages) |
-| SINC (rota do SINC) | Token do painel | `POST /api/v1/chat/passe` no SINC (ADR-004) |
+| Equipe da SIDIM | Cookie do webchat | Páginas da administração (Razor Pages, M4) |
+| SINC (rota do SINC) | Token do painel | `POST /api/v1/chat/passe` no SINC (ADR-004, M3) |
+| Página de teste (só em desenvolvimento) | Nenhuma | `GET /dev/host`; `POST /dev/passe` |
 
-Erros da API em ProblemDetails, com mensagem em português que diz o que fazer.
+### API da janela
+
+Todas exigem `Authorization: Bearer <passe do chat>` e devolvem o **estado da janela**: `sistema` (`codigo`, `nome`), `saudacao`, `textos` (`falha`, `demora`, `indisponivel`), `tamanhoMaximoMensagem`, `segundosParaAvisoDeDemora`, `consultaACadaMs` e `conversa` (vazia quando não há conversa aberta; senão `protocolo`, `aguardandoResposta` e `mensagens`, as últimas 200). Cada mensagem: `id`, `remetente`, `tipo`, `texto`, `enviadaEm` (UTC), `situacao` (das perguntas), `pendenteHaSegundos`, `podeTentarDeNovo`, `avaliavel` e `avaliacao`.
+
+| Rota | Corpo | Sucesso | Recusas (`codigo`) |
+|---|---|---|---|
+| `GET /api/v1/conversa` | — | 200 | — |
+| `POST /api/v1/conversa/mensagens` | `{ texto, chaveDeEnvio }` | 202 | 400 `texto_vazio`, `mensagem_grande`; 409 `pergunta_pendente`; 429 `muitas_perguntas` |
+| `POST /api/v1/conversa/mensagens/{id}/avaliacao` | `{ avaliacao: "ajudou" \| "nao_ajudou" }` | 200 | 400 `avaliacao_invalida`; 404 `nao_encontrada`; 409 `nao_avaliavel`, `ja_avaliada` |
+| `POST /api/v1/conversa/mensagens/{id}/tentar-de-novo` | — | 202 | 404 `nao_encontrada`; 409 `pergunta_pendente`, `nao_pode_tentar` |
+| `POST /api/v1/conversa/nova` | — | 200 | 409 `pergunta_pendente` |
+
+Em todas: 401 `passe_invalido` (sem passe, assinatura, emissor, público, algoritmo ou validade errados, ou sem sistema, cliente ou pessoa) e 503 `indisponivel` (chave geral desligada ou sistema sem IA).
+
+Erros em ProblemDetails (`application/problem+json`): `detail` traz o texto que a janela mostra, em português, dizendo o que fazer; `codigo` diz qual recusa foi. A mesma chave de envio repetida devolve 202 sem criar outra pergunta. Avaliar de novo com o mesmo valor devolve 200 sem novo evento.
+
+### Mensagens entre o `sinc.js` e a janela
+
+Por `postMessage`. A janela só aceita mensagens de quem a abriu (`event.source === window.parent`); o `sinc.js` só aceita as da origem do webchat. Nenhuma mensagem da janela leva dado, só pedidos.
+
+| Direção | Mensagem | Quando |
+|---|---|---|
+| janela → `sinc.js` | `{ tipo: "webchat:pronta" }` | A janela carregou |
+| janela → `sinc.js` | `{ tipo: "webchat:pedir-passe" }` | Sem passe, passe a menos de 60 segundos de vencer, ou depois de um 401 (uma vez) |
+| janela → `sinc.js` | `{ tipo: "webchat:minimizar" }` | Botão de minimizar |
+| `sinc.js` → janela | `{ tipo: "sinc:passe", passe }` | Resposta ao pedido do passe |
+| `sinc.js` → janela | `{ tipo: "sinc:sem-passe" }` | O SINC recusou o passe; a janela mostra indisponível |
+| `sinc.js` → janela | `{ tipo: "sinc:visivel", visivel }` | A janela foi aberta ou fechada; a consulta curta só roda com `visivel` |
+
+A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tema=claro|escuro`; o sistema que vale é o do passe. Sem resposta ao pedido do passe em 15 segundos, mostra indisponível.
+
+### Configuração
+
+`appsettings.json` com os padrões; segredos por variável de ambiente (`Secao__Chave`) ou `appsettings.Local.json` (fora do Git).
+
+| Chave | Padrão | Para quê |
+|---|---|---|
+| `ConnectionStrings:Webchat` | — | Banco do webchat |
+| `Banco:MigrarAoIniciar` | `false` (`true` em desenvolvimento) | Aplica as migrações ao subir |
+| `Passe:Segredo` | — (segredo) | HS256 do passe; pelo menos 32 bytes; o serviço não sobe com o segredo de desenvolvimento fora do desenvolvimento |
+| `Passe:Emissor`, `Passe:Publico` | `sinc`, `webchat` | Conferência do passe |
+| `Chat:Ativo` | `true` | Chave geral (RN-BO-02) |
+| `Chat:TamanhoMaximoMensagem`, `Chat:PerguntasPorHora`, `Chat:InatividadeMinutos`, `Chat:MensagensDeHistorico` | 1000, 20, 60, 10 | Limites (QA-004) |
+| `Chat:SegundosParaAvisoDeDemora`, `Chat:ConsultaACadaMs` | 20, 2500 | Janela |
+| `Chat:Textos:*` | Textos da Especificação | Saudação, encaminhamento, falha, indisponível, demora e limites (QA-003) |
+| `Ias:<sistema>:NomeDoSistema`, `Endereco`, `Credencial`, `TempoLimiteSegundos`, `Simulada`, `AtrasoSimuladoMs` | `TempoLimiteSegundos` 200 | Uma IA por sistema (ADR-007); `Credencial` é segredo |
+| `Trabalho:Ativo`, `Trabalho:ChamadasSimultaneas`, `Trabalho:MinutosEntreVarredurasDeInativas` | `true`, 2, 5 | Trabalhador da IA |
+| `Janela:QuadroPermitidoEm` | `https:` | `frame-ancestors` da janela |
 
 ## Frontend
 
-- Janela: página `/janela`, JavaScript simples sem framework, só recursos do Safari anterior à 16.4; texto simples na conversa (RN-CV-06); tema claro e escuro do painel (RN-CV-13); sem cookie.
+- Janela: página `/janela/` (`wwwroot/janela/`: `index.html`, `janela.css`, `janela.js` e `texto.js`, que separa os links `https` do texto), JavaScript simples sem framework, ES2017, só recursos do Safari anterior à 16.4; texto simples na conversa, montado com `textContent` (RN-CV-06); tema claro e escuro do painel por parâmetro (RN-CV-13); sem cookie; cache `no-cache`.
+- Cabeçalhos: a janela tem CSP só com os arquivos do próprio webchat (`default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`) e `frame-ancestors` de `Janela:QuadroPermitidoEm`. O resto do webchat tem `X-Frame-Options: DENY` e `frame-ancestors 'none'`. Todas as respostas têm `nosniff` e `Referrer-Policy: no-referrer`.
 - Administração: Razor Pages, com as cores e fontes do painel do SINC.
 - Bolinha: no `sinc.js` (SINC), sem dependências novas; medir o tamanho do `sinc.js` antes e depois (`npm run build:panel` no SINC).
 
 ## Implantação e ambientes
 
 - Produção no servidor do SINC, no modelo do ReportS (ADR-010): usuário `webchat`, `/var/www/webchat`, serviço `webchat-web` em `127.0.0.1:3200`, nginx em `webchat.sidim.com.br`, Let's Encrypt, banco `webchat_production`.
-- Desenvolvimento: `dotnet run`, PostgreSQL local com os bancos `webchat_development` e `plataforma_development` (criada pelas migrações do SINC), IA simulada ou SERPIA local.
+- Desenvolvimento: `dotnet run --project src/Webchat.Api` (`http://localhost:5090`), PostgreSQL local com os bancos `webchat_development` e, a partir do M4, `plataforma_development` (criada pelas migrações do SINC), IA simulada ou SERPIA local. A página de teste `http://localhost:5090/dev/host` faz o papel do ERP com o `sinc.js`: escolhe pessoa, cliente, sistema, tipo de passe e tema; a IA simulada aceita comandos na pergunta (`[lenta:N]`, `[erro]`, `[falha-uma-vez]`, `[pessoa]`, `[pessoa-sem-texto]`, `[vazia]`, `[invalida]`, `[link]`).
+- Testes: `dotnet test` cria um banco `webchat_test_<id>` pelas migrações e o apaga no fim (servidor em `WEBCHAT_TEST_DB`; padrão, o PostgreSQL local). Nenhum teste chama uma IA de verdade. Os testes do texto da janela rodam com `node --test tests/janela/*.test.mjs`.
 - Ordem de publicação quando os dois mudam: SINC primeiro (permissões na plataforma), depois o webchat.
 
 ## Status dos tópicos

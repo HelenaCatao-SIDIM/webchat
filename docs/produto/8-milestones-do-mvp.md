@@ -8,7 +8,7 @@ Prompts para o agente de código: `_build_plan/milestones/<N>-<slug>/prompt.md`.
 
 | ID | Milestone | Entrega | Repositórios | Depende de | Bloqueios | Status |
 |---|---|---|---|---|---|---|
-| M1 | Base do webchat | A janela conversa com uma IA simulada, numa página de teste | webchat | — | nenhum | Pronto para construir |
+| M1 | Base do webchat | A janela conversa com uma IA simulada, numa página de teste | webchat | — | nenhum | Entregue |
 | M2 | SERPIA ligado | Respostas reais da IA do SERP, sem WhatsApp | serpia, webchat | M1 | nenhum | Pronto para construir |
 | M3 | Bolinha no SINC | Liberação no SINC Admin e bolinha com X no ERP abrindo a janela | sinc, webchat | M1 | nenhum | Pronto para construir |
 | M4 | Administração | Login da plataforma, lista de conversas e o caminho da IA | sinc, webchat | M1 | nenhum | Pronto para construir |
@@ -32,6 +32,8 @@ Telas: janela do cliente (`/janela`); página de teste que simula o ERP (só em 
 Fora deste milestone: o SERPIA de verdade (M2); a bolinha e a rota do passe no SINC (M3); login e administração (M4); conversa aberta pelo erro, RN-CV-12 (M5); implantação (M6).
 
 Bloqueios: nenhum.
+
+Status: Entregue em 09/12/2026. Registro: `_build_plan/milestones/1-base-do-webchat/milestone-log.md`.
 
 Pronto quando:
 - `dotnet build` e `dotnet test` verdes; as migrações criam o banco do zero.

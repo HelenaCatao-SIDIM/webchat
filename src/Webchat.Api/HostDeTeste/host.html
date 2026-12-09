@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ERP de teste do webchat</title>
+  <link rel="stylesheet" href="/dev/host.css">
+</head>
+<body>
+  <header class="erp-topo">
+    <strong>ERP de teste</strong>
+    <span>Faz o papel do SERP com o sinc.js. Só existe em desenvolvimento.</span>
+  </header>
+
+  <main class="erp-conteudo">
+    <section class="controles" aria-label="Quem está usando o ERP">
+      <h2>Quem está usando</h2>
+      <label>Pessoa
+        <select id="pessoa">
+          <option value="pessoa-a">Pessoa A</option>
+          <option value="pessoa-b">Pessoa B</option>
+        </select>
+      </label>
+      <label>Cliente
+        <input id="cliente" value="cliente-teste">
+      </label>
+      <label>Sistema
+        <select id="sistema">
+          <option value="serp">SERP (IA simulada)</option>
+          <option value="sca">SCA (sem IA)</option>
+        </select>
+      </label>
+      <label>Passe
+        <select id="passe">
+          <option value="valido">Válido (10 minutos)</option>
+          <option value="curto">Válido por 70 segundos (renova logo)</option>
+          <option value="vencido">Vencido</option>
+          <option value="adulterado">Assinado com outro segredo</option>
+          <option value="recusado">O SINC recusa o passe</option>
+        </select>
+      </label>
+      <label>Tema do painel
+        <select id="tema">
+          <option value="claro">Claro</option>
+          <option value="escuro">Escuro</option>
+        </select>
+      </label>
+      <button type="button" id="aplicar">Aplicar e recomeçar</button>
+      <p class="dica">Comandos para a IA simulada, no texto da pergunta: <code>[lenta:25]</code>, <code>[erro]</code>,
+        <code>[falha-uma-vez]</code>, <code>[pessoa]</code>, <code>[pessoa-sem-texto]</code>, <code>[vazia]</code>, <code>[invalida]</code>, <code>[link]</code>.</p>
+    </section>
+
+    <section class="formulario-falso" aria-label="Tela do ERP">
+      <h2>Cadastro de nota fiscal</h2>
+      <label>Cliente <input value="Prefeitura de Exemplo"></label>
+      <label>Valor <input value="1.250,00"></label>
+      <label>Observação <textarea rows="3"></textarea></label>
+    </section>
+  </main>
+
+  <!-- O que o sinc.js desenha (M3): a bolinha do Sidinho com o X, e o quadro da janela. -->
+  <div class="sidinho" id="sidinho">
+    <div class="quadro" id="quadro" hidden></div>
+    <div class="bolinha-com-x">
+      <button type="button" class="fechar-bolinha" id="esconder" aria-label="Esconder o Sidinho até recarregar a página" title="Esconder até recarregar">&#215;</button>
+      <button type="button" class="bolinha" id="bolinha" aria-label="Abrir o Sidinho" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- A bolinha do atendimento que já existe nos ERPs (Fortics). Aqui é só um marcador de lugar. -->
+  <div class="atendimento" title="Atendimento (marcador de lugar)">Atend.</div>
+
+  <script src="/dev/host.js"></script>
+</body>
+</html>

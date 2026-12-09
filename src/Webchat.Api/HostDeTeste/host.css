@@ -1,0 +1,120 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  color: #1f2937;
+  background: #eef1f5;
+}
+
+.erp-topo {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 12px 24px;
+  background: #1e3a5f;
+  color: #ffffff;
+}
+
+.erp-topo span { opacity: 0.8; font-size: 13px; }
+
+.erp-conteudo {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  padding: 24px;
+  max-width: 1100px;
+}
+
+.controles, .formulario-falso {
+  background: #ffffff;
+  border: 1px solid #d5dbe3;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+h2 { margin: 0 0 12px; font-size: 16px; }
+
+label { display: block; margin-bottom: 10px; }
+label input, label select, label textarea { display: block; width: 100%; margin-top: 4px; padding: 6px; font: inherit; }
+
+#aplicar { padding: 8px 12px; font: inherit; cursor: pointer; }
+
+.dica { color: #4b5563; font-size: 12px; line-height: 1.6; }
+code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+
+/* O que o sinc.js vai desenhar no M3 */
+.sidinho {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.sidinho.escondido { display: none; }
+
+.quadro {
+  width: 380px;
+  height: min(560px, calc(100vh - 200px));
+  margin-bottom: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25);
+  background: #ffffff;
+}
+
+.quadro iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+.bolinha-com-x { position: relative; }
+
+.bolinha {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 0;
+  background: #0092b8;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bolinha:hover { background: #00b8db; }
+
+.fechar-bolinha {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #d5dbe3;
+  background: #ffffff;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  z-index: 1;
+}
+
+.atendimento {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #6b7280;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}

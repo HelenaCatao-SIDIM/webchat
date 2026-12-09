@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Sidinho</title>
+  <link rel="stylesheet" href="/janela/janela.css">
+</head>
+<body>
+  <div class="janela" id="janela">
+    <header class="topo">
+      <h1 class="titulo">Sidinho</h1>
+      <div class="acoes">
+        <button type="button" class="botao-texto" id="nova-conversa">Nova conversa</button>
+        <button type="button" class="botao-icone" id="minimizar" aria-label="Minimizar" title="Minimizar">
+          <span aria-hidden="true">&#8211;</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="conversa" id="conversa" role="log" aria-live="polite" aria-label="Conversa com o Sidinho">
+      <p class="carregando" id="carregando">Carregando…</p>
+    </main>
+
+    <section class="indisponivel" id="indisponivel" hidden>
+      <p id="texto-indisponivel"></p>
+      <button type="button" class="botao" id="recarregar">Tentar de novo</button>
+    </section>
+
+    <footer class="rodape" id="rodape">
+      <p class="aviso" id="aviso" role="alert" hidden></p>
+      <form class="caixa" id="caixa" autocomplete="off">
+        <label class="so-leitor" for="texto">Sua pergunta</label>
+        <textarea id="texto" rows="1" placeholder="Escreva sua pergunta" disabled></textarea>
+        <button type="submit" class="botao" id="enviar" disabled>Enviar</button>
+      </form>
+    </footer>
+  </div>
+
+  <script src="/janela/texto.js"></script>
+  <script src="/janela/janela.js"></script>
+</body>
+</html>

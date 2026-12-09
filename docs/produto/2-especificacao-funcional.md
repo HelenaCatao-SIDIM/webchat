@@ -6,6 +6,7 @@ Fonte oficial do comportamento do webchat e do Sidinho. Para o que é construíd
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| v1.1 | 09/12/2026 | Esclarecimentos do M1, sem mudar o que foi decidido: a conversa só é gravada na primeira pergunta (RN-CV-02); resposta da IA sem texto também encaminha (RN-CV-08); "Tentar de novo" só na última pergunta que falhou (RN-CV-09); o limite por hora conta perguntas novas e a mensagem recusada volta para a caixa (RN-CV-10); "Nova conversa" espera a resposta pendente e conversa esperando resposta não é encerrada por inatividade (RN-CV-11); o que vai no histórico para a IA (RN-IA-02); tipo da mensagem no modelo de dados (3). |
 | v1.0 | 09/12/2026 | Criação a partir de `regras-assistente-v1.md`, do capítulo 15 da branch `claude/pensive-cray-j6o6ok` do SINC e das decisões de 09/12/2026 com a Helena: webchat como serviço próprio, bolinha flutuante com X, Sidinho, uma IA por sistema (SERPIA no SERP), abertura no erro, avaliação das respostas, administração com os usuários da plataforma, piloto sem atendente humano. |
 
 ## 1. Visão geral e escopo
@@ -75,6 +76,7 @@ O webchat é um serviço próprio (fora do SINC) que guarda as conversas, chama 
 
 **Mensagem**
 - conversa, remetente (`pessoa`, `sidinho` ou `sistema`; reservado para a fase 2: `atendente`), texto, enviada em (UTC).
+- tipo — `saudacao`, `pergunta`, `resposta` (texto da IA) ou `encaminhamento` (texto do webchat, RN-CV-08). Saudação, resposta e encaminhamento aparecem como falas do Sidinho.
 - chave de envio — gerada pela janela, para que o mesmo envio repetido não vire duas mensagens.
 - situação da pergunta — `pendente`, `respondida` ou `falhou`.
 - avaliação — `ajudou`, `nao_ajudou` ou vazio (só nas respostas do Sidinho).
@@ -130,7 +132,7 @@ A janela do cliente, servida pelo webchat. Textos do Sidinho: QA-003.
 ### 5.1 Quem conversa
 
 - **RN-CV-01**: A conversa é de quem a abriu. Sistema, cliente e pessoa vêm do passe do chat emitido pelo SINC, nunca do pedido do navegador. Ninguém vê conversa de outra pessoa, nem do mesmo cliente; pedir a conversa de outra pessoa responde "não encontrada".
-- **RN-CV-02**: Cada pessoa tem no máximo uma conversa aberta por sistema e cliente. Abrir a janela retoma a conversa aberta, com as mensagens anteriores; sem conversa aberta, começa uma nova com a saudação.
+- **RN-CV-02**: Cada pessoa tem no máximo uma conversa aberta por sistema e cliente. Abrir a janela retoma a conversa aberta, com as mensagens anteriores; sem conversa aberta, começa uma nova com a saudação. A conversa só é gravada quando a pessoa envia a primeira pergunta: abrir a janela e fechar sem perguntar não cria conversa.
 - **RN-CV-03**: A saudação ao começar pela bolinha é "Oi, eu sou o Sidinho. Posso tirar suas dúvidas sobre o <sistema>. Como posso ajudar?". O Sidinho não diz que é uma IA no piloto (QA-005).
 
 ### 5.2 Perguntar e receber a resposta
@@ -142,13 +144,13 @@ A janela do cliente, servida pelo webchat. Textos do Sidinho: QA-003.
 
 ### 5.3 Quando o Sidinho não resolve
 
-- **RN-CV-08**: Quando a resposta da IA vem marcada "precisa de pessoa", a janela mostra o texto da IA, quando ele orienta algo (por exemplo, como anexar o certificado), e logo depois o texto de encaminhamento: "Não consegui resolver isso por aqui. Fale com o nosso suporte pelo atendimento, no balão do canto da tela.". Sem orientação da IA, aparece só o encaminhamento. A conversa continua aberta e a pessoa pode seguir perguntando. A conversa fica marcada "precisou de pessoa", com o motivo que a IA informou. No piloto, nada é transferido: o atendimento humano é o do Fortics.
-- **RN-CV-09**: Se a IA estiver fora do ar, passar do tempo limite (RN-IA-04) ou devolver erro, a janela mostra "Não consegui responder agora. Tente de novo em alguns minutos." com o botão "Tentar de novo", que reenvia a mesma pergunta.
+- **RN-CV-08**: Quando a resposta da IA vem marcada "precisa de pessoa", a janela mostra o texto da IA, quando ele orienta algo (por exemplo, como anexar o certificado), e logo depois o texto de encaminhamento: "Não consegui resolver isso por aqui. Fale com o nosso suporte pelo atendimento, no balão do canto da tela.". Sem orientação da IA, aparece só o encaminhamento. Resposta da IA sem texto e sem a marca também mostra só o encaminhamento (motivo `resposta_vazia`): a pessoa nunca fica sem resposta. A conversa continua aberta e a pessoa pode seguir perguntando. A conversa fica marcada "precisou de pessoa", com o motivo que a IA informou. No piloto, nada é transferido: o atendimento humano é o do Fortics.
+- **RN-CV-09**: Se a IA estiver fora do ar, passar do tempo limite (RN-IA-04) ou devolver erro, a janela mostra "Não consegui responder agora. Tente de novo em alguns minutos." com o botão "Tentar de novo", que reenvia a mesma pergunta. O botão aparece só na última pergunta da conversa; se a pessoa já perguntou outra coisa depois, a falha fica na conversa sem o botão.
 
 ### 5.4 Limites e encerramento
 
-- **RN-CV-10**: O servidor limita o tamanho da mensagem e quantas perguntas a pessoa faz por hora (padrão proposto: 1.000 caracteres e 20 perguntas, QA-004). Passou do limite, a mensagem é recusada com um texto que diz o que fazer ("Sua mensagem passou de 1.000 caracteres. Resuma e envie de novo." ou "Você fez muitas perguntas seguidas. Tente de novo em alguns minutos.").
-- **RN-CV-11**: A conversa é encerrada quando a pessoa clica em "Nova conversa" (desfecho `nova_conversa`) ou quando fica sem mensagem além do limite de inatividade (padrão proposto: 60 minutos, desfecho `inativa`, QA-004). Conversa encerrada não reabre; abrir a janela depois disso começa uma nova.
+- **RN-CV-10**: O servidor limita o tamanho da mensagem e quantas perguntas a pessoa faz por hora (padrão proposto: 1.000 caracteres e 20 perguntas, QA-004). Passou do limite, a mensagem é recusada com um texto que diz o que fazer ("Sua mensagem passou de 1.000 caracteres. Resuma e envie de novo." ou "Você fez muitas perguntas seguidas. Tente de novo em alguns minutos."). O limite por hora conta as perguntas novas da pessoa naquele sistema e cliente; "Tentar de novo" não conta. A mensagem recusada volta para a caixa de texto, para a pessoa corrigir.
+- **RN-CV-11**: A conversa é encerrada quando a pessoa clica em "Nova conversa" (desfecho `nova_conversa`) ou quando fica sem mensagem além do limite de inatividade (padrão proposto: 60 minutos, desfecho `inativa`, QA-004). Conversa encerrada não reabre; abrir a janela depois disso começa uma nova. Enquanto uma pergunta espera resposta, "Nova conversa" fica bloqueado e a conversa não é encerrada por inatividade.
 
 ### 5.5 Conversa aberta pelo erro
 
@@ -161,7 +163,7 @@ A janela do cliente, servida pelo webchat. Textos do Sidinho: QA-003.
 ## 6. Integração com as IAs
 
 - **RN-IA-01**: Cada sistema tem a sua IA, configurada no webchat por código do sistema. No piloto, só o SERP, com o SERPIA. Passe de um sistema sem IA configurada é recusado e a janela mostra o texto de indisponível.
-- **RN-IA-02**: O webchat chama a IA pelo servidor; o navegador nunca fala com ela. Manda só: a pergunta, as últimas mensagens da conversa (padrão 10), o sistema e, nas conversas abertas por erro, o texto do erro e a área da tela. Nunca manda o passe, o token do painel, o nome, o identificador da pessoa nem o cliente.
+- **RN-IA-02**: O webchat chama a IA pelo servidor; o navegador nunca fala com ela. Manda só: a pergunta, as últimas mensagens da conversa (padrão 10, contando só as perguntas respondidas e os textos da IA; a saudação e o encaminhamento, que são textos do webchat, não vão), o sistema e, nas conversas abertas por erro, o texto do erro e a área da tela. Nunca manda o passe, o token do painel, o nome, o identificador da pessoa nem o cliente.
 - **RN-IA-03**: A IA responde no formato do ADR-007: texto para a pessoa, classificação, confiança, se precisa de pessoa e o motivo, e o caminho (passos, evidências, métricas). O webchat guarda tudo e mostra à pessoa só o texto (RN-CV-06), seguido do encaminhamento quando precisa de pessoa (RN-CV-08).
 - **RN-IA-04**: O webchat espera a IA até o tempo limite configurado (maior que o limite da própria IA; no SERPIA, 180 segundos). Não tenta de novo sozinho: quem tenta de novo é a pessoa (RN-CV-09).
 - **RN-IA-05**: A IA nunca decide o que acontece na conversa além da marca "precisa de pessoa" e do motivo: não cita WhatsApp, telefone nem link de atendimento, não muda a situação da conversa e não pede ação na tela. O texto de encaminhamento é do webchat (RN-CV-08).

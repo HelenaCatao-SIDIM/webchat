@@ -6,4 +6,4 @@ Serviço de chat da SIDIM dentro dos ERPs. Quem usa o ERP conversa com o **Sidin
 - Plano de entrega: [`docs/produto/8-milestones-do-mvp.md`](docs/produto/8-milestones-do-mvp.md)
 - Regras para quem constrói: [`AGENTS.md`](AGENTS.md)
 
-Stack: .NET 8, ASP.NET Core, PostgreSQL (EF Core), no servidor do SINC. Situação: documentação pronta; construção começa pelo M1.
+Stack: .NET 8, ASP.NET Core, PostgreSQL (EF Core), no servidor do SINC. Situação: M1 entregue (a janela conversando com uma IA simulada, só em desenvolvimento); próximos: M2, M3 e M4.

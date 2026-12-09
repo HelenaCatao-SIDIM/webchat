@@ -1,0 +1,68 @@
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Webchat.Ia;
+using Webchat.Passe;
+
+namespace Webchat.Tests.Infra;
+
+/// <summary>O webchat inteiro, em memória, sobre o banco de teste. Ambiente <c>Testing</c>: sem página de teste.</summary>
+public sealed class FabricaDoWebchat(BancoDeTeste banco, Dictionary<string, string?>? ajustes = null, IFabricaDeClientesDeIa? ia = null)
+    : WebApplicationFactory<Program>
+{
+    public const string Segredo = "segredo-dos-testes-do-webchat-com-mais-de-32-bytes";
+
+    public ConcurrentQueue<string> Log { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureAppConfiguration((_, configuracao) =>
+        {
+            var valores = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Webchat"] = banco.Conexao,
+                ["Banco:MigrarAoIniciar"] = "true",
+                ["Passe:Segredo"] = Segredo,
+                ["Ias:serp:NomeDoSistema"] = "SERP",
+                ["Ias:serp:Simulada"] = "true",
+                ["Ias:serp:AtrasoSimuladoMs"] = "0",
+                ["Ias:serp:TempoLimiteSegundos"] = "10",
+                ["Chat:ConsultaACadaMs"] = "500",
+                ["Logging:LogLevel:Default"] = "Debug",
+                ["Logging:LogLevel:Microsoft.AspNetCore"] = "Debug",
+                ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Debug",
+            };
+            foreach (var (chave, valor) in ajustes ?? []) valores[chave] = valor;
+            configuracao.AddInMemoryCollection(valores);
+        });
+        builder.ConfigureLogging(log => log.ClearProviders().AddProvider(new LogEmMemoria(Log)));
+        builder.ConfigureServices(servicos =>
+        {
+            if (ia is not null) servicos.Replace(ServiceDescriptor.Singleton(ia));
+        });
+    }
+
+    public ClienteDaJanela Janela(string? tenant = null, string? pessoa = null, string sistema = "serp") =>
+        new(CreateClient(), Services.GetRequiredService<GeradorDePasse>(),
+            sistema, tenant ?? "cliente-" + Guid.NewGuid().ToString("N")[..8], pessoa ?? "pessoa-" + Guid.NewGuid().ToString("N")[..8]);
+
+    private sealed class LogEmMemoria(ConcurrentQueue<string> destino) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoria) => new Registrador(categoria, destino);
+        public void Dispose() { }
+
+        private sealed class Registrador(string categoria, ConcurrentQueue<string> destino) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel nivel) => true;
+
+            public void Log<TState>(LogLevel nivel, EventId id, TState estado, Exception? erro, Func<TState, Exception?, string> formatar) =>
+                destino.Enqueue($"{nivel} {categoria}: {formatar(estado, erro)} {erro}");
+        }
+    }
+}
