@@ -10,7 +10,7 @@ Prompts para o agente de código: `_build_plan/milestones/<N>-<slug>/prompt.md`.
 |---|---|---|---|---|---|---|
 | M1 | Base do webchat | A janela conversa com uma IA simulada, numa página de teste | webchat | — | nenhum | Entregue |
 | M2 | SERPIA ligado | Respostas reais da IA do SERP, sem WhatsApp | serpia, webchat | M1 | nenhum | Entregue |
-| M3 | Bolinha no SINC | Liberação no SINC Admin e bolinha com X no ERP abrindo a janela | sinc, webchat | M1 | nenhum | Pronto para construir |
+| M3 | Bolinha no SINC | Liberação no SINC Admin e bolinha com X no ERP abrindo a janela | sinc, webchat | M1 | nenhum | Entregue |
 | M4 | Administração | Login da plataforma, lista de conversas e o caminho da IA | sinc, webchat | M1 | nenhum | Pronto para construir |
 | M5 | Abre no erro | A bolinha oferece explicar o erro da tela do SERP | sinc, webchat | M3 | QA-002 | Bloqueado |
 | M6 | Implantação e piloto | No servidor, ligado para um cliente do SERP | webchat, sinc, serpia | M2, M3, M4, M5 | QA-001 | Bloqueado |
@@ -90,6 +90,8 @@ Telas: SINC Admin, liberação do Sidinho; bolinha no ERP.
 Fora deste milestone: balão do erro (M5); permissões e administração (M4).
 
 Bloqueios: nenhum.
+
+Status: Entregue em 09/12/2026, no repositório `sinc` (o webchat não precisou de código novo). Verificado no ERP de demonstração do SINC com o webchat e a IA simulada; no SINC, as regras ficaram na Especificação v7.0 e v7.1 dele (5.4) e a decisão técnica no ADR-040 dele. Não verificados: a conversa na administração (M4) e a bolinha no SERP de um cliente (M6). Registro: `_build_plan/milestones/3-bolinha-no-sinc/milestone-log.md`.
 
 Pronto quando:
 - Cliente sem liberação: a bolinha não aparece e a rota do passe recusa.
@@ -176,3 +178,4 @@ Pronto quando:
 |---|---|
 | 09/12/2026 | Plano inicial com 6 milestones, escolhido pela Helena |
 | 09/12/2026 | Depois do M2: textos revisados e resumo para o suporte com o WhatsApp (ADR-011). O M3 ganha `allow="clipboard-write"` no quadro do `sinc.js`; o M4, a busca pelo protocolo. |
+| 09/12/2026 | M3 entregue. Dos critérios do M3, a conversa na administração fica para o M4 e a bolinha no SERP de um cliente, para o M6. |

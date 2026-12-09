@@ -117,7 +117,7 @@ Construído fora deste repositório:
 | Janela | Passe do chat | As rotas de `/api/v1/conversa`, abaixo (fechadas no M1) |
 | Monitoramento | Nenhuma | `GET /api/v1/saude` |
 | Equipe da SIDIM | Cookie do webchat | Páginas da administração (Razor Pages, M4) |
-| SINC (rota do SINC) | Token do painel | `POST /api/v1/chat/passe` no SINC (ADR-004, M3) |
+| SINC (rota do SINC) | Token do painel | `POST /api/v1/chat/passe` no SINC (ADR-004; entregue no M3: segredo do passe em `WEBCHAT_PASSE_SECRET` e endereço do webchat em `WEBCHAT_URL` no servidor do SINC, decisão no ADR-040 do SINC) |
 | Página de teste (só em desenvolvimento) | Nenhuma | `GET /dev/host`; `POST /dev/passe` |
 
 ### API da janela

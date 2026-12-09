@@ -42,6 +42,7 @@ NOVO
 - A tela e o erro da conversa vão ao SERPIA como contexto. (ADR-007)
 - O encaminhamento tem um texto para cada motivo (pedido de atendente, xingamento, irritação, dúvida repetida, andamento de chamado, assunto jurídico ou comercial) e, depois de uma orientação do Sidinho, um complemento que não soa como se ele não tivesse ajudado. (RN-CV-08)
 - No encaminhamento, a janela oferece um resumo da conversa (sistema, protocolo e as perguntas da pessoa) com "Enviar pelo WhatsApp", que abre o WhatsApp do suporte com o resumo escrito, e "Copiar resumo", para colar no balão de atendimento. Aparece uma vez por conversa, no último encaminhamento. O webchat não pede o telefone da pessoa. (RN-CV-08, ADR-011)
+- Bolinha no SINC (M3), ainda só em desenvolvimento: para os clientes liberados no SINC Admin (por sistema e por cliente, com log de atividades), a bolinha do Sidinho aparece na tela do ERP acima do balão de atendimento e abre a janela do webchat no primeiro clique; o SINC entrega o passe do chat e um novo antes de o atual vencer; o X esconde até recarregar; com o webchat fora do ar, a janela mostra o texto de indisponível e o painel do SINC não muda. (RN-BO-01, RN-BO-03 a RN-BO-08, ADR-004, ADR-005)
 - O SERPIA segue as diretrizes de comunicação do Sidinho e, no webchat, fala como o Sidinho: primeira pessoa, sem repreender, sem prometer o que não faz e sem dizer que o sistema não tem uma funcionalidade só porque não a encontrou. (RN-IA-06)
 
 ALTERADO
