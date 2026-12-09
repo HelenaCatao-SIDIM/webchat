@@ -37,6 +37,9 @@ NOVO
 - Falhas da IA gravadas com o motivo: fora do ar, credencial recusada, erro, tempo limite ou resposta fora do contrato; a janela mostra a falha com "Tentar de novo". (RN-CV-09)
 - Texto da IA que cita WhatsApp ou telefone não aparece na janela: vale só o encaminhamento do webchat. (RN-IA-05)
 - SERPIA simulado para desenvolvimento (`tools/SerpiaSimulada`), no mesmo contrato e com a mesma credencial do SERPIA.
+- As perguntas sobre o SERP são respondidas pelo SERPIA (M2), que só aceita chamadas com a credencial do webchat. (RN-IA-02, ADR-007)
+- Quando o SERPIA encaminha (xingamento, irritação, dúvida repetida, pedido de atendente, andamento de demanda, assunto jurídico ou comercial, certificado, extrato bancário, medida de referência, nota aguardando, filtro inexistente ou resposta sem confirmação), a janela mostra a orientação, quando há, e o encaminhamento do webchat; o motivo fica guardado. Nenhum texto do SERPIA para o webchat cita WhatsApp ou telefone. (RN-CV-08, RN-IA-05, ADR-007)
+- A tela e o erro da conversa vão ao SERPIA como contexto. (ADR-007)
 
 ALTERADO
 - Especificação v1.1: esclarecimentos de RN-CV-02, RN-CV-08 a RN-CV-11 e RN-IA-02 encontrados na construção do M1, sem mudar o que foi decidido.

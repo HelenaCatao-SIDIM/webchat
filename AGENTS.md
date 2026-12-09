@@ -21,7 +21,7 @@ Webchat da SIDIM: o serviço do Sidinho, o chat com IA dentro dos ERPs. A docume
 - Build: `dotnet build`
 - Testes: `dotnet test` (cria e apaga um banco `webchat_test_<id>`; outro servidor em `WEBCHAT_TEST_DB`) e `node --test tests/janela/*.test.mjs`
 - Rodar: `dotnet run --project src/Webchat.Api` e abrir `http://localhost:5090/dev/host`
-- SERPIA simulado: `dotnet run --project tools/SerpiaSimulada` (`http://localhost:5080`) e, no `appsettings.Local.json` do webchat, `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a `Credencial` de `tools/SerpiaSimulada/appsettings.json`. O SERPIA de verdade usa o mesmo endereço.
+- SERPIA simulado: `dotnet run --project tools/SerpiaSimulada` (`http://localhost:5080`) e, no `appsettings.Local.json` do webchat, `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a `Credencial` de `tools/SerpiaSimulada/appsettings.json`. O SERPIA de verdade usa o mesmo endereço e roda com `OPENAI_API_KEY`, `Projeto__Raiz` (uma cópia do SERP) e `Webchat__Credencial` (a mesma credencial).
 - Nova migração: `dotnet tool restore` uma vez, depois `dotnet tool run dotnet-ef migrations add <Nome> --project src/Webchat.Api --output-dir Dados/Migracoes`
 - Segredos locais em `src/Webchat.Api/appsettings.Local.json` (fora do Git) ou variáveis de ambiente (`Passe__Segredo`, `Ias__serp__Credencial`).
 
