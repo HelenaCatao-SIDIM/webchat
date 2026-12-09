@@ -12,7 +12,16 @@ public sealed record EstadoDaJanela(
 
 public sealed record SistemaDaJanela(string Codigo, string Nome);
 
-public sealed record TextosDaJanela(string Falha, string Demora, string Indisponivel);
+public sealed record TextosDaJanela(
+    string Falha,
+    string Demora,
+    string Indisponivel,
+    string FalhaDeConexao,
+    string ConviteDoResumo,
+    string BotaoWhatsApp,
+    string BotaoCopiar,
+    string ResumoCopiado,
+    string CopieManualmente);
 
 public sealed record ConversaDaJanela(
     string Protocolo,
@@ -29,7 +38,11 @@ public sealed record MensagemDaJanela(
     int? PendenteHaSegundos,
     bool PodeTentarDeNovo,
     bool Avaliavel,
-    string? Avaliacao);
+    string? Avaliacao,
+    SuporteDaJanela? Suporte = null);
+
+/// <summary>ADR-011: o resumo da conversa para o suporte e o link do WhatsApp (nulo sem número configurado).</summary>
+public sealed record SuporteDaJanela(string Resumo, string? LinkWhatsApp);
 
 public sealed record PerguntaEnviada(string? Texto, Guid? ChaveDeEnvio);
 

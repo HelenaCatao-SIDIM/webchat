@@ -167,6 +167,37 @@ button:focus-visible, textarea:focus-visible, a:focus-visible {
 
 .pergunta-avaliacao { color: var(--texto-fraco); font-size: 13px; }
 
+/* Resumo para o suporte (ADR-011) */
+.suporte { margin-top: 8px; max-width: 85%; }
+.suporte-convite { margin: 0 0 6px; color: var(--texto-fraco); font-size: 13px; }
+.suporte-acoes { display: flex; flex-wrap: wrap; align-items: center; }
+.suporte-acoes > * { margin: 0 6px 6px 0; }
+.suporte-acoes .botao, .suporte-acoes .botao-secundario {
+  display: inline-block;
+  min-height: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--linha);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.suporte-acoes .botao { border-color: transparent; }
+.botao-link { text-decoration: none; }
+.suporte-aviso { margin: 0; color: var(--texto-fraco); font-size: 13px; }
+.suporte-aviso:empty { display: none; }
+.suporte-texto {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--pagina);
+  color: var(--texto-forte);
+}
+
 .botao-avaliacao {
   border: 1px solid var(--linha);
   background: var(--pagina);

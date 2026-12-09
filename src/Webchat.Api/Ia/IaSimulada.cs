@@ -7,9 +7,10 @@ namespace Webchat.Ia;
 /// <summary>
 /// IA de mentira que fala o contrato do SERPIA, para desenvolvimento e testes. Comandos na pergunta:
 /// <c>[erro]</c> falha; <c>[falha-uma-vez]</c> falha na primeira vez e responde no "Tentar de novo";
-/// <c>[lenta:N]</c> demora N segundos; <c>[pessoa]</c> orienta e marca "precisa de pessoa";
-/// <c>[pessoa-sem-texto]</c> só marca; <c>[vazia]</c> devolve texto vazio sem marca; <c>[invalida]</c> devolve
-/// JSON fora do contrato; <c>[link]</c> responde com links.
+/// <c>[lenta:N]</c> demora N segundos; <c>[pessoa]</c> orienta e marca "precisa de pessoa" (motivo
+/// <c>certificado_digital</c>); <c>[pessoa-sem-texto]</c> só marca (<c>pedido_de_suporte</c>); <c>[motivo:X]</c> só
+/// marca, com o motivo X; <c>[vazia]</c> devolve texto vazio sem marca; <c>[invalida]</c> devolve JSON fora do contrato;
+/// <c>[link]</c> responde com links.
 /// </summary>
 public sealed partial class IaSimulada(TimeSpan atraso, TimeProvider relogio) : IClienteDeIa
 {
@@ -34,13 +35,16 @@ public sealed partial class IaSimulada(TimeSpan atraso, TimeProvider relogio) : 
         if (texto.Contains("[invalida]", StringComparison.OrdinalIgnoreCase))
             return """{"outra":"coisa"}""";
 
+        var motivo = Motivo().Match(texto);
+        if (motivo.Success)
+            return Resultado("", "InformacaoInsuficiente", "baixa", true, motivo.Groups[1].Value.ToLowerInvariant());
         if (texto.Contains("[pessoa-sem-texto]", StringComparison.OrdinalIgnoreCase))
             return Resultado("", "InformacaoInsuficiente", "baixa", true, "pedido_de_suporte");
         if (texto.Contains("[pessoa]", StringComparison.OrdinalIgnoreCase))
             return Resultado(
                 "Para anexar o certificado, abra Configurações > Certificado digital e clique em Importar.\n" +
                 "Se o arquivo não aparecer, confira se ele está no formato .pfx.",
-                "ErroDeUtilizacao", "media", true, "pedido_de_suporte");
+                "ErroDeUtilizacao", "media", true, "certificado_digital");
         if (texto.Contains("[vazia]", StringComparison.OrdinalIgnoreCase))
             return Resultado("", "InformacaoInsuficiente", "baixa", false, null);
         if (texto.Contains("[link]", StringComparison.OrdinalIgnoreCase))
@@ -85,4 +89,7 @@ public sealed partial class IaSimulada(TimeSpan atraso, TimeProvider relogio) : 
 
     [GeneratedRegex(@"\[lenta:(\d{1,3})\]", RegexOptions.IgnoreCase)]
     private static partial Regex Lenta();
+
+    [GeneratedRegex(@"\[motivo:([a-z_]{1,40})\]", RegexOptions.IgnoreCase)]
+    private static partial Regex Motivo();
 }

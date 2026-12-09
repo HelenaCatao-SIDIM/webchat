@@ -8,6 +8,7 @@ Cada decisão técnica relevante vira um ADR: contexto → alternativas → deci
 
 | ADR | Título | Status | Data | Lacunas geradas |
 |---|---|---|---|---|
+| ADR-011 | Encaminhamento com resumo pronto para o WhatsApp do suporte | Aceito | 09/12/2026 | nenhuma |
 | ADR-010 | Implantação no servidor do SINC, no modelo do ReportS | Aceito | 09/12/2026 | nenhuma |
 | ADR-009 | Conversa em tabelas próprias, com eventos que só se acrescentam | Aceito | 09/12/2026 | nenhuma |
 | ADR-008 | Abertura no erro: o `sinc.js` observa as mensagens de erro do ERP | Aceito | 09/12/2026 | nenhuma |
@@ -229,6 +230,8 @@ Fora do MVP / Não decidido aqui: IAs do SE, SCA e Saúde; consulta da IA ao SIN
 Seções da Especificação afetadas: 5.3, 6.
 Lacunas geradas: nenhuma.
 
+Nota de 09/12/2026: no encaminhamento, a janela oferece o WhatsApp do suporte com um resumo montado pelo webchat (ADR-011). A IA continua sem citar WhatsApp nem telefone. O SERPIA passou a seguir as diretrizes de comunicação do Sidinho e recebe a identidade do Sidinho só no canal do webchat (RN-IA-06).
+
 ## ADR-008 — Abertura no erro: o `sinc.js` observa as mensagens de erro do ERP
 Status: Aceito · Data: 09/12/2026
 
@@ -305,4 +308,35 @@ Consequências:
 Fora do MVP / Não decidido aqui: onde o SERPIA roda (QA-001).
 
 Seções da Especificação afetadas: nenhuma.
+Lacunas geradas: nenhuma.
+
+## ADR-011 — Encaminhamento com resumo pronto para o WhatsApp do suporte
+Status: Aceito · Data: 09/12/2026 · Complementa: ADR-007
+
+Contexto: no piloto não há atendente no webchat (QA-006). Quando o Sidinho encaminha, a pessoa vai ao balão do Fortics e precisa explicar de novo o que já perguntou. A IA não pode citar WhatsApp nem telefone (ADR-007, RN-IA-05). A primeira proposta da Helena era pedir o telefone da pessoa, guardar na plataforma e mandar a mensagem ao suporte pela API do WhatsApp.
+
+Alternativas consideradas
+A. Só o texto que manda ao balão (como no M2) — a pessoa explica tudo de novo e tende a desistir.
+B. Pedir o telefone e mandar pela API do WhatsApp — exige ler e gravar o telefone na plataforma (outra integração com o SINC), validar o formato e integrar a API do Fortics; fica para depois (QA-007).
+C. O webchat monta um resumo e oferece o link do WhatsApp do suporte com o resumo escrito, mais o botão de copiar para o balão — escolhida.
+
+Decisão:
+- O número do WhatsApp do suporte fica em `Chat:WhatsAppDoSuporte` (só dígitos, com 55 e DDD; o webchat não sobe com outro formato). Vazio, a janela oferece só o "Copiar resumo".
+- O resumo é montado pelo webchat a partir de `Chat:Textos:ResumoParaSuporte:Modelo`, com o nome do sistema, o protocolo e as perguntas da pessoa antes do encaminhamento, nas palavras dela (as últimas 20, cada uma com até 300 caracteres e espaços juntados; até 1.500 caracteres, saindo primeiro as mais antigas). Nada do texto da IA nem do caminho da IA entra no resumo.
+- O estado da janela leva `suporte` (`resumo`, `linkWhatsApp`) só no último encaminhamento da conversa: o resumo aparece no máximo uma vez.
+- O link é `https://wa.me/<número>?text=<resumo>`; a janela só o mostra se começar com `https://wa.me/`, em outra aba, com `rel="noopener noreferrer"`.
+- "Copiar resumo" usa a área de transferência do navegador; se ela recusar (quadro sem permissão, navegador antigo), tenta a cópia pela seleção e, por fim, mostra o resumo selecionado para a pessoa copiar. O quadro da janela no `sinc.js` precisa de `allow="clipboard-write"` (M3); a página de teste já tem.
+- O texto da IA continua sem WhatsApp nem telefone (RN-IA-05): o link vem da configuração do webchat.
+
+Motivação: a pessoa não precisa explicar de novo e escolhe o canal; o webchat não pede nem guarda telefone e não toca na plataforma; o suporte encontra a conversa pelo protocolo.
+
+Consequências:
+- O resumo sai pelo WhatsApp da própria pessoa, quando ela decide enviar. Leva o que ela escreveu, que pode ter dado pessoal (QA-005).
+- O suporte precisa achar a conversa pelo protocolo: a administração busca pelo protocolo (RN-AD-03, M4).
+- No computador, o `wa.me` abre o WhatsApp Web ou o aplicativo; sem WhatsApp, resta o "Copiar resumo".
+- Trocar o número é configuração.
+
+Fora do MVP / Não decidido aqui: pedir o telefone e mandar pela API do WhatsApp (QA-007); transferência para atendente (QA-006).
+
+Seções da Especificação afetadas: 1, 2, 3, 5.3, 5.7, 6, 7, 8.
 Lacunas geradas: nenhuma.

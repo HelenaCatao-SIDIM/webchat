@@ -58,7 +58,9 @@ Janela e bolinha
 - Mudança no `sinc.js` é no repositório do SINC, com as regras e a documentação de lá.
 
 Textos
-- Português do Brasil, claro; botões com verbo; erros que dizem o que fazer; sem "com sucesso" e sem exclamação. Textos do Sidinho: Especificação 4 e 5 (QA-003).
+- Português do Brasil, claro; botões com verbo; erros que dizem o que fazer; sem "com sucesso" e sem exclamação. Siga as diretrizes de comunicação do Sidinho (Especificação RN-IA-06).
+- Todo texto que a pessoa vê fica em `Chat:Textos` (Especificação 5.7 e RN-CV-08), nunca no código. A janela só tem cópias de reserva, para quando o estado não chegou.
+- O WhatsApp do suporte vem de `Chat:WhatsAppDoSuporte` e só aparece no resumo do último encaminhamento (ADR-011); o texto da IA nunca cita WhatsApp nem telefone.
 
 ## Documentação
 

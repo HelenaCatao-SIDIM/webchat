@@ -76,7 +76,7 @@ O suporte da SIDIM responde, uma a uma, dúvidas que o próprio sistema poderia 
 
 ### O que o produto não é
 
-- Não é o canal de atendimento humano no piloto: quem o Sidinho não resolve continua indo para o atendimento do Fortics.
+- Não é o canal de atendimento humano no piloto: quem o Sidinho não resolve continua indo para o atendimento do Fortics, com um resumo da conversa pronto para enviar pelo WhatsApp do suporte ou colar no balão (ADR-011).
 - Não consulta dados do cliente no piloto: nem tickets do SINC, nem o banco do ERP. Responde sobre as regras do sistema.
 - Não substitui o SINC: a liberação, a bolinha e o cadastro de pessoas continuam no SINC e na plataforma.
 - Não é um helpdesk genérico (fila, SLA, tabulação, relatórios de atendimento): isso é fase 2, se o piloto der resultado.
@@ -96,4 +96,4 @@ O suporte da SIDIM responde, uma a uma, dúvidas que o próprio sistema poderia 
 
 ### Em aberto
 
-Ver aba 6: QA-001 (onde roda o SERPIA), QA-002 (como o SERP mostra erro na tela), QA-003 (textos do Sidinho), QA-004 (limites do piloto), QA-005 (privacidade e aviso de IA, antes de ampliar), QA-006 (atendente humano, fase 2).
+Ver aba 6: QA-001 (onde roda o SERPIA), QA-002 (como o SERP mostra erro na tela), QA-003 (textos do Sidinho), QA-004 (limites do piloto), QA-005 (privacidade e aviso de IA, antes de ampliar), QA-006 (atendente humano, fase 2), QA-007 (telefone da pessoa e envio pela API do WhatsApp, depois do piloto).

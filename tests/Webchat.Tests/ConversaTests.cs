@@ -9,8 +9,6 @@ namespace Webchat.Tests;
 [Collection(ColecaoDoBanco.Nome)]
 public sealed class ConversaTests(BancoDeTeste banco)
 {
-    private const string Saudacao = "Oi, eu sou o Sidinho. Posso tirar suas dúvidas sobre o SERP. Como posso ajudar?";
-
     [Fact]
     public async Task Sem_conversa_aberta_a_janela_mostra_a_saudacao_e_nada_e_gravado()
     {
@@ -20,7 +18,8 @@ public sealed class ConversaTests(BancoDeTeste banco)
         var estado = await janela.EstadoAsync();
 
         Assert.Null(estado.Conversa);
-        Assert.Equal(Saudacao, estado.Saudacao);
+        Assert.Equal(app.Textos.Saudacao.Replace("{sistema}", "SERP"), estado.Saudacao);
+        Assert.Contains("SERP", estado.Saudacao);
         Assert.Equal(1000, estado.TamanhoMaximoMensagem);
         Assert.Equal(20, estado.SegundosParaAvisoDeDemora);
         Assert.Equal(0, await banco.ValorAsync<long>(
@@ -38,7 +37,7 @@ public sealed class ConversaTests(BancoDeTeste banco)
         var conversa = enviado.Conversa!;
         Assert.StartsWith("CH-", conversa.Protocolo);
         Assert.Equal(["saudacao", "pergunta"], conversa.Mensagens.Select(m => m.Tipo));
-        Assert.Equal(Saudacao, conversa.Mensagens[0].Texto);
+        Assert.Equal(app.Textos.Saudacao.Replace("{sistema}", "SERP"), conversa.Mensagens[0].Texto);
         Assert.Equal("Como emito a nota?", conversa.Mensagens[1].Texto);
 
         var respondido = await janela.EsperarRespostaAsync(enviado);
@@ -88,7 +87,7 @@ public sealed class ConversaTests(BancoDeTeste banco)
         var problema = await ClienteDaJanela.Problema(await janela.PerguntarAsync("Segunda"), HttpStatusCode.Conflict);
 
         Assert.Equal("pergunta_pendente", problema.Codigo);
-        Assert.Equal("Espere a resposta da pergunta anterior.", problema.Detail);
+        Assert.Equal(app.Textos.PerguntaPendente, problema.Detail);
     }
 
     [Fact]
@@ -100,7 +99,8 @@ public sealed class ConversaTests(BancoDeTeste banco)
         var problema = await ClienteDaJanela.Problema(await janela.PerguntarAsync(new string('a', 1001)), HttpStatusCode.BadRequest);
 
         Assert.Equal("mensagem_grande", problema.Codigo);
-        Assert.Equal("Sua mensagem passou de 1.000 caracteres. Resuma e envie de novo.", problema.Detail);
+        Assert.Equal(app.Textos.MensagemGrande.Replace("{limite}", "1.000"), problema.Detail);
+        Assert.Contains("1.000", problema.Detail);
         await ClienteDaJanela.Ler(await janela.PerguntarAsync(new string('a', 1000)), HttpStatusCode.Accepted);
     }
 
@@ -113,6 +113,7 @@ public sealed class ConversaTests(BancoDeTeste banco)
         var problema = await ClienteDaJanela.Problema(await janela.PerguntarAsync(" \n\t "), HttpStatusCode.BadRequest);
 
         Assert.Equal("texto_vazio", problema.Codigo);
+        Assert.Equal(app.Textos.MensagemVazia, problema.Detail);
     }
 
     [Fact]
@@ -126,7 +127,7 @@ public sealed class ConversaTests(BancoDeTeste banco)
         var problema = await ClienteDaJanela.Problema(await janela.PerguntarAsync("Três"), HttpStatusCode.TooManyRequests);
 
         Assert.Equal("muitas_perguntas", problema.Codigo);
-        Assert.Equal("Você fez muitas perguntas seguidas. Tente de novo em alguns minutos.", problema.Detail);
+        Assert.Equal(app.Textos.MuitasPerguntas, problema.Detail);
 
         // O limite é por pessoa: outra pessoa pergunta normalmente.
         await ClienteDaJanela.Ler(await app.Janela(tenant: janela.Tenant).PerguntarAsync("Outra pessoa"), HttpStatusCode.Accepted);

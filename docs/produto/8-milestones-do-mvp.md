@@ -81,7 +81,7 @@ Regras: RN-BO-01 e RN-BO-03 a RN-BO-08; RN-CV-01.
 
 Decisões técnicas: ADR-004 (rota do passe e segredo no SINC), ADR-005.
 
-No SINC: liberação por sistema e por cliente e distância da bolinha por sistema, no Admin, com log de atividades; o Sidinho liberado na resposta de uma consulta que o painel já faz ao abrir; rota `POST /api/v1/chat/passe`; bolinha, X e quadro no `sinc.js`, sem dependências novas, com o tamanho do `sinc.js` medido antes e depois; documentação do SINC atualizada (Especificação, Arquitetura com a rota, ADR, Changelog).
+No SINC: liberação por sistema e por cliente e distância da bolinha por sistema, no Admin, com log de atividades; o Sidinho liberado na resposta de uma consulta que o painel já faz ao abrir; rota `POST /api/v1/chat/passe`; bolinha, X e quadro no `sinc.js` (o quadro com `allow="clipboard-write"`, para o "Copiar resumo", ADR-011), sem dependências novas, com o tamanho do `sinc.js` medido antes e depois; documentação do SINC atualizada (Especificação, Arquitetura com a rota, ADR, Changelog).
 
 No webchat: `/janela` aceita ser aberta em quadro por páginas `https`; a janela pede passe novo ao `sinc.js` antes de vencer.
 
@@ -98,6 +98,7 @@ Pronto quando:
 - Com o webchat desligado, o painel do SINC continua conectado, o contador do sino não muda e a janela mostra o texto de indisponível.
 - Nenhuma requisição ao webchat acontece antes do clique; nenhuma consulta nova roda em segundo plano.
 - Ligar e desligar aparecem no log de atividades do SINC.
+- No encaminhamento, "Copiar resumo" copia dentro do ERP, e "Enviar pelo WhatsApp" abre o WhatsApp do suporte em outra aba (RN-CV-08).
 
 ## M4 — Administração
 
@@ -107,11 +108,11 @@ Capacidades (aba 7): 4. Login e permissões da plataforma (MVP); Lista de conver
 
 Regras: RN-AD-01 a RN-AD-07.
 
-Decisões técnicas: ADR-003.
+Decisões técnicas: ADR-003; ADR-011 (o suporte chega à conversa pelo protocolo do resumo).
 
 No SINC: migração aditiva da plataforma aceitando o produto `webchat` em `permissions`; `PermissoesDoWebchatNaPlataforma` e a tarefa no `bin/deploy`; documentação do SINC atualizada.
 
-No webchat: contexto da plataforma (só leitura, mais o catálogo); login; cookie; permissão conferida a cada requisição; catálogo gravado na publicação; lista, filtros, indicadores e detalhe.
+No webchat: contexto da plataforma (só leitura, mais o catálogo); login; cookie; permissão conferida a cada requisição; catálogo gravado na publicação; lista, filtros, busca pelo protocolo, indicadores e detalhe.
 
 Telas: login; lista de conversas com indicadores e filtros; detalhe da conversa com o caminho da IA.
 
@@ -123,7 +124,7 @@ Pronto quando:
 - Usuário com `webchat.conversas` entra; usuário sem nenhuma permissão do webchat é recusado no login; usuário inativo não entra.
 - Revogar a permissão no SINC Admin faz a próxima página do webchat recusar o acesso.
 - O Administrador entra sem precisar de linha em `role_permissions`.
-- A lista mostra as conversas de teste com os nomes de sistema, cliente e pessoa da plataforma; os filtros e os indicadores batem com as conversas de teste.
+- A lista mostra as conversas de teste com os nomes de sistema, cliente e pessoa da plataforma; os filtros e os indicadores batem com as conversas de teste; o protocolo de um resumo enviado ao suporte leva à conversa.
 - O detalhe mostra as mensagens e, em cada resposta, classificação, confiança, motivo, passos, evidências, tempo, tokens e custo.
 - O usuário de banco do webchat não consegue gravar em `users` nem ler `sessions` (teste no banco).
 
@@ -174,3 +175,4 @@ Pronto quando:
 | Data | O que mudou |
 |---|---|
 | 09/12/2026 | Plano inicial com 6 milestones, escolhido pela Helena |
+| 09/12/2026 | Depois do M2: textos revisados e resumo para o suporte com o WhatsApp (ADR-011). O M3 ganha `allow="clipboard-write"` no quadro do `sinc.js`; o M4, a busca pelo protocolo. |

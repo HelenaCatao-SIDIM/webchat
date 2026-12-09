@@ -9,9 +9,6 @@ namespace Webchat.Tests;
 [Collection(ColecaoDoBanco.Nome)]
 public sealed class IaTests(BancoDeTeste banco)
 {
-    private const string Encaminhamento = "Não consegui resolver isso por aqui. Fale com o nosso suporte pelo atendimento, no balão do canto da tela.";
-    private const string Falha = "Não consegui responder agora. Tente de novo em alguns minutos.";
-
     [Fact]
     public async Task Precisa_de_pessoa_mostra_a_orientacao_e_depois_o_encaminhamento_sem_avaliacao()
     {
@@ -24,14 +21,15 @@ public sealed class IaTests(BancoDeTeste banco)
         Assert.Equal(["saudacao", "pergunta", "resposta", "encaminhamento"], mensagens.Select(m => m.Tipo));
         Assert.StartsWith("Para anexar o certificado", mensagens[2].Texto);
         Assert.True(mensagens[2].Avaliavel);
-        Assert.Equal(Encaminhamento, mensagens[3].Texto);
+        // Depois de uma orientação, o encaminhamento é o complemento: o Sidinho ajudou, falta a etapa da equipe.
+        Assert.Equal(app.Textos.Encaminhamentos.Complemento, mensagens[3].Texto);
         Assert.Equal("sidinho", mensagens[3].Remetente);
         Assert.False(mensagens[3].Avaliavel);
 
         var protocolo = estado.Conversa.Protocolo;
         Assert.True(await banco.ValorAsync<bool>("SELECT precisou_de_pessoa FROM conversas WHERE protocolo = $1", protocolo));
         Assert.Equal(["aberta", "pergunta_enviada", "ia_respondeu", "precisa_de_pessoa"], await banco.TiposDeEventoAsync(protocolo));
-        Assert.Equal("pedido_de_suporte", await banco.ValorAsync<string>(
+        Assert.Equal("certificado_digital", await banco.ValorAsync<string>(
             "SELECT e.dados->>'motivo' FROM eventos e JOIN conversas c ON c.id = e.conversa_id WHERE c.protocolo = $1 AND e.tipo = 'precisa_de_pessoa'", protocolo));
 
         // A pessoa continua podendo perguntar.
@@ -48,6 +46,7 @@ public sealed class IaTests(BancoDeTeste banco)
 
         var mensagens = estado.Conversa!.Mensagens;
         Assert.Equal(["saudacao", "pergunta", "encaminhamento"], mensagens.Select(m => m.Tipo));
+        Assert.Equal(app.Textos.Encaminhamentos.Atendente, mensagens[2].Texto);
         Assert.False(mensagens[2].Avaliavel);
         var resultado = await banco.ValorAsync<string>("SELECT resultado_ia::text FROM mensagens WHERE id = $1", mensagens[2].Id);
         Assert.Contains("necessitaIntervencaoHumana", resultado);
@@ -81,7 +80,7 @@ public sealed class IaTests(BancoDeTeste banco)
         Assert.Equal("pergunta", pergunta.Tipo);
         Assert.Equal("falhou", pergunta.Situacao);
         Assert.True(pergunta.PodeTentarDeNovo);
-        Assert.Equal(Falha, estado.Textos.Falha);
+        Assert.Equal(app.Textos.Falha, estado.Textos.Falha);
         Assert.Equal(motivo, await banco.ValorAsync<string>(
             "SELECT e.dados->>'motivo' FROM eventos e WHERE e.mensagem_id = $1 AND e.tipo = 'ia_falhou'", pergunta.Id));
     }

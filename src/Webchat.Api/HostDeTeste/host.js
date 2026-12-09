@@ -61,6 +61,8 @@
     var c = configuracao();
     iframe = document.createElement('iframe');
     iframe.title = 'Sidinho';
+    // O sinc.js faz o mesmo (M3): sem isso, a janela não usa a área de transferência no quadro de outro site.
+    iframe.setAttribute('allow', 'clipboard-write');
     iframe.src = '/janela/?sistema=' + encodeURIComponent(c.sistema) + '&tema=' + encodeURIComponent(c.tema);
     quadro.appendChild(iframe);
   }

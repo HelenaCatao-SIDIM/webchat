@@ -157,3 +157,30 @@ O item 6 (acessível só ao webchat) fica, na máquina, por conta da credencial.
 - **Lacuna:** o ADR-007 não diz o que acontece quando o SERPIA responde 401 ou 403 (credencial errada). Hoje é uma falha comum para a pessoa ("Tentar de novo"), com motivo `credencial_recusada`. Vale decidir se a administração deve alertar (M4).
 - **Texto a revisar (QA-003):** quando a resposta traz uma orientação e também precisa de pessoa (certificado, extrato, medida de referência, nota aguardando), a janela mostra a orientação e, logo depois, "Não consegui resolver isso por aqui...". Depois de uma orientação útil, "não consegui resolver" soa contraditório. Uma alternativa: um segundo texto de encaminhamento para esses casos, como "Para concluir, fale com o nosso suporte pelo atendimento, no balão do canto da tela."
 - **Pendência:** repetir a verificação com o código do SERP antes do piloto.
+
+## Adendo de 09/12/2026 — textos e resumo para o suporte
+
+Feito depois da entrega do M2, a pedido da Helena.
+
+O que há de novo no sistema:
+- Os textos da janela foram revisados pela Helena e ficam todos na configuração (`Chat:Textos`), inclusive as recusas que estavam no código.
+- O encaminhamento tem um texto por motivo e, depois de uma orientação do Sidinho, um complemento.
+- No último encaminhamento da conversa, a janela oferece o resumo para o suporte: "Enviar pelo WhatsApp" (`wa.me` com o resumo escrito) e "Copiar resumo".
+- O SERPIA segue as diretrizes de comunicação do Sidinho e, no canal do webchat, recebe a identidade do Sidinho.
+
+O que foi construído:
+- `Conversas/Encaminhamento.cs`: texto pelo motivo (`Texto`), resumo (`Resumo`), link (`LinkDoWhatsApp`) e conferência do número (`NumeroValido`).
+- `Configuracao/Opcoes.cs`: `Chat:WhatsAppDoSuporte`, `Chat:Textos` completo, `Encaminhamentos` e `ResumoParaSuporte`. `Program.cs` confere o número ao subir.
+- O estado da janela leva `suporte` no último encaminhamento e os textos novos em `textos`. A janela mostra o convite, o link, o botão de copiar (área de transferência, cópia pela seleção, texto selecionado) e o aviso.
+- `RespondedorDePerguntas` grava o encaminhamento com `Encaminhamento.Texto`. A IA simulada aceita `[motivo:<motivo>]`; `[pessoa]` usa o motivo `certificado_digital`.
+- SERPIA: `PromptSistema.DiretrizesDeComunicacao` (prompt dos dois canais e reescritas) e `PromptSistema.IdentidadeDoSidinho` (só no webchat).
+- Testes: `EncaminhamentoTests.cs` (motivos, complemento, resumo, link, número, configuração inválida) e os testes existentes passaram a comparar com `Chat:Textos`. No SERPIA, a identidade só no webchat e as diretrizes no prompt.
+
+Para o próximo milestone:
+- M3: o quadro do `sinc.js` precisa de `allow="clipboard-write"`; sem ele, o "Copiar resumo" cai na cópia manual.
+- M4: a administração precisa da busca pelo protocolo (RN-AD-03): é com ele que o suporte acha a conversa do resumo.
+
+Para a documentação:
+- Registrado nesta mesma entrega: Especificação v1.3, ADR-011, QA-003 atualizada e QA-007 (telefone e API do WhatsApp, fora do piloto).
+- Os textos do resumo para o suporte (convite, botões, avisos e modelo) foram escritos na construção e esperam a revisão da Helena (QA-003).
+

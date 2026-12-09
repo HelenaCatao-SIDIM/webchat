@@ -94,7 +94,7 @@ public sealed class PasseTests(BancoDeTeste banco)
         var problema = await ClienteDaJanela.Problema(await janela.EnviarAsync(HttpMethod.Get, "/api/v1/conversa"), HttpStatusCode.ServiceUnavailable);
 
         Assert.Equal("indisponivel", problema.Codigo);
-        Assert.Equal("O Sidinho não está disponível agora. Tente de novo em alguns minutos.", problema.Detail);
+        Assert.Equal(app.Textos.Indisponivel, problema.Detail);
     }
 
     [Fact]

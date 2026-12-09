@@ -40,8 +40,13 @@ NOVO
 - As perguntas sobre o SERP são respondidas pelo SERPIA (M2), que só aceita chamadas com a credencial do webchat. (RN-IA-02, ADR-007)
 - Quando o SERPIA encaminha (xingamento, irritação, dúvida repetida, pedido de atendente, andamento de demanda, assunto jurídico ou comercial, certificado, extrato bancário, medida de referência, nota aguardando, filtro inexistente ou resposta sem confirmação), a janela mostra a orientação, quando há, e o encaminhamento do webchat; o motivo fica guardado. Nenhum texto do SERPIA para o webchat cita WhatsApp ou telefone. (RN-CV-08, RN-IA-05, ADR-007)
 - A tela e o erro da conversa vão ao SERPIA como contexto. (ADR-007)
+- O encaminhamento tem um texto para cada motivo (pedido de atendente, xingamento, irritação, dúvida repetida, andamento de chamado, assunto jurídico ou comercial) e, depois de uma orientação do Sidinho, um complemento que não soa como se ele não tivesse ajudado. (RN-CV-08)
+- No encaminhamento, a janela oferece um resumo da conversa (sistema, protocolo e as perguntas da pessoa) com "Enviar pelo WhatsApp", que abre o WhatsApp do suporte com o resumo escrito, e "Copiar resumo", para colar no balão de atendimento. Aparece uma vez por conversa, no último encaminhamento. O webchat não pede o telefone da pessoa. (RN-CV-08, ADR-011)
+- O SERPIA segue as diretrizes de comunicação do Sidinho e, no webchat, fala como o Sidinho: primeira pessoa, sem repreender, sem prometer o que não faz e sem dizer que o sistema não tem uma funcionalidade só porque não a encontrou. (RN-IA-06)
 
 ALTERADO
 - Especificação v1.1: esclarecimentos de RN-CV-02, RN-CV-08 a RN-CV-11 e RN-IA-02 encontrados na construção do M1, sem mudar o que foi decidido.
 - Especificação v1.2: RN-IA-05 ganha a barreira do webchat contra texto com WhatsApp ou telefone.
+- Especificação v1.3: textos do Sidinho revisados pela Helena (5.7), encaminhamento por motivo com o resumo para o suporte (RN-CV-08), RN-IA-05 esclarecida, diretrizes de comunicação (RN-IA-06) e busca pelo protocolo na administração (RN-AD-03).
+- Saudação, demora, falha, indisponível, limites e avisos com os textos revisados. Todos os textos que a pessoa vê, inclusive as recusas da API, ficam na configuração (`Chat:Textos`). (QA-003)
 - O webchat não sobe com uma IA configurada pela metade (sem endereço ou credencial), com endereço `http` fora da própria máquina ou com a IA simulada em produção.

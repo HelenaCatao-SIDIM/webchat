@@ -23,8 +23,6 @@ public static class PasseDoChat
 
     public static readonly TimeSpan Validade = TimeSpan.FromMinutes(10);
 
-    public const string TextoDePasseInvalido = "Não foi possível confirmar quem você é. Feche a janela e abra de novo.";
-
     public static IServiceCollection AddPasseDoChat(this IServiceCollection services, IConfiguration configuracao)
     {
         services.AddOptions<PasseOptions>().Bind(configuracao.GetSection(PasseOptions.Secao)).ValidateOnStart();
@@ -53,11 +51,12 @@ public static class PasseDoChat
                 {
                     contexto.HandleResponse();
                     contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    var problemas = contexto.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
-                    await problemas.WriteAsync(new ProblemDetailsContext
+                    var servicos = contexto.HttpContext.RequestServices;
+                    var texto = servicos.GetRequiredService<IOptionsSnapshot<ChatOptions>>().Value.Textos.FalhaDeIdentificacao;
+                    await servicos.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
                     {
                         HttpContext = contexto.HttpContext,
-                        ProblemDetails = ErroDoChat.Problema(StatusCodes.Status401Unauthorized, "passe_invalido", TextoDePasseInvalido),
+                        ProblemDetails = ErroDoChat.Problema(StatusCodes.Status401Unauthorized, "passe_invalido", texto),
                     });
                 },
             };
@@ -95,7 +94,7 @@ public static class PasseDoChat
             if (pessoa.Sistema.Length == 0 || pessoa.TenantId.Length == 0 || pessoa.ExternalUserId.Length == 0
                 || pessoa.Sistema.Length > 50 || pessoa.TenantId.Length > 100 || pessoa.ExternalUserId.Length > 100)
             {
-                return ErroDoChat.Resultado(StatusCodes.Status401Unauthorized, "passe_invalido", TextoDePasseInvalido);
+                return ErroDoChat.Resultado(StatusCodes.Status401Unauthorized, "passe_invalido", chat.Textos.FalhaDeIdentificacao);
             }
 
             if (!chat.Ativo || !ias.TemIa(pessoa.Sistema))

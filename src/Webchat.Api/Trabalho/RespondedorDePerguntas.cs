@@ -230,7 +230,7 @@ public sealed class RespondedorDePerguntas(
                 return;
             }
 
-            await GravarRespostaAsync(db, pergunta, resposta, json, (int)cronometro.ElapsedMilliseconds, chat.Textos.Encaminhamento);
+            await GravarRespostaAsync(db, pergunta, resposta, json, (int)cronometro.ElapsedMilliseconds, chat.Textos.Encaminhamentos);
             if (resposta.TextoDescartado)
                 log.LogWarning("Pergunta {Pergunta}: o texto da IA citava WhatsApp ou telefone e foi trocado pelo encaminhamento.", perguntaId);
             log.LogInformation(
@@ -292,7 +292,8 @@ public sealed class RespondedorDePerguntas(
     /// RN-IA-03 e RN-CV-08: grava o texto da IA (se houver) e, quando precisa de pessoa, o encaminhamento do webchat.
     /// Resposta sem texto e sem a marca também encaminha: a pessoa nunca fica sem resposta.
     /// </summary>
-    private async Task GravarRespostaAsync(WebchatDbContext db, Mensagem pergunta, RespostaDaIa resposta, string json, int duracaoMs, string encaminhamento)
+    private async Task GravarRespostaAsync(
+        WebchatDbContext db, Mensagem pergunta, RespostaDaIa resposta, string json, int duracaoMs, EncaminhamentosOptions encaminhamentos)
     {
         var agora = relogio.GetUtcNow();
         var conversa = pergunta.Conversa;
@@ -332,7 +333,8 @@ public sealed class RespondedorDePerguntas(
                 ConversaId = conversa.Id,
                 Remetente = Remetentes.Sidinho,
                 Tipo = TiposDeMensagem.Encaminhamento,
-                Texto = encaminhamento,
+                // RN-CV-08: o texto pelo motivo; depois de uma orientação da IA, o complemento (ADR-011).
+                Texto = Encaminhamento.Texto(encaminhamentos, motivo, depoisDeOrientacao: textoDaIa is not null),
                 EnviadaEm = agora,
                 PerguntaId = pergunta.Id,
                 // Sem texto da IA, o resultado dela fica com o encaminhamento, para a administração mostrar o caminho.

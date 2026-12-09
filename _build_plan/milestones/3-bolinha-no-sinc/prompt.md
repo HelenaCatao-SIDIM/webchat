@@ -12,6 +12,7 @@ Repositórios deste milestone: sinc e webchat.
 - O que já foi construído: `@_build_plan/milestones/*/milestone-log.md` dos milestones anteriores.
 - Regras de construção: `@AGENTS.md`.
 - A maior parte é no repositório `sinc`: siga o `AGENTS.md` dele e atualize a documentação dele (`docs/produto/`) no mesmo commit, como ele exige. Use o ERP de demonstração do SINC (`/demo/host`) para testar. A bolinha mora no `sinc.js` (Shadow DOM, sem dependências novas); meça o tamanho do `sinc.js` antes e depois com `npm run build:panel`.
+- O quadro da janela precisa de `allow="clipboard-write"`, como em `src/Webchat.Api/HostDeTeste/host.js`: sem ele, o "Copiar resumo" do encaminhamento cai na cópia manual (ADR-011).
 
 ## Bloqueios
 

@@ -12,8 +12,7 @@ public sealed class ErroDoChat(int status, string codigo, string detalhe) : Exce
     public string Codigo { get; } = codigo;
     public string Detalhe { get; } = detalhe;
 
-    public static ErroDoChat NaoEncontrada() =>
-        new(StatusCodes.Status404NotFound, "nao_encontrada", "Não encontramos essa mensagem na sua conversa.");
+    public static ErroDoChat NaoEncontrada(string texto) => new(StatusCodes.Status404NotFound, "nao_encontrada", texto);
 
     public IResult ComoResultado() => Resultado(Status, Codigo, Detalhe);
 

@@ -31,6 +31,8 @@ servicos.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.Secao)
     .Validate(c => c.TamanhoMaximoMensagem > 0 && c.PerguntasPorHora > 0 && c.InatividadeMinutos > 0
         && c.MensagensDeHistorico >= 0 && c.SegundosParaAvisoDeDemora > 0 && c.ConsultaACadaMs >= 500,
         "Chat: limites precisam ser positivos.")
+    .Validate(c => c.WhatsAppDoSuporte.Length == 0 || Encaminhamento.NumeroValido(c.WhatsAppDoSuporte),
+        "Chat:WhatsAppDoSuporte precisa ser só dígitos, com o 55 e o DDD (ex.: 553197616899), ou vazio.")
     .ValidateOnStart();
 servicos.AddOptions<IasOptions>().BindConfiguration(IasOptions.Secao).ValidateOnStart();
 servicos.AddSingleton<IValidateOptions<IasOptions>, ValidacaoDasIas>();

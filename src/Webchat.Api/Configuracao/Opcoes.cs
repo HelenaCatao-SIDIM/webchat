@@ -24,19 +24,72 @@ public sealed class ChatOptions
     public int MensagensDeHistorico { get; set; } = 10;
     public int SegundosParaAvisoDeDemora { get; set; } = 20;
     public int ConsultaACadaMs { get; set; } = 2500;
+
+    /// <summary>
+    /// WhatsApp do suporte, só dígitos com o 55 (ADR-011). O encaminhamento oferece um link para a pessoa mandar
+    /// o resumo da conversa a esse número. Vazio, só o botão "Copiar resumo" aparece.
+    /// </summary>
+    public string WhatsAppDoSuporte { get; set; } = "";
+
     public TextosOptions Textos { get; set; } = new();
 }
 
-/// <summary>Textos do Sidinho (QA-003). <c>{sistema}</c> e <c>{limite}</c> são trocados na hora.</summary>
+/// <summary>
+/// Todos os textos que a pessoa vê, num lugar só (<c>Chat:Textos</c>), revisados pela Helena em 09/12/2026 (QA-003).
+/// <c>{sistema}</c> e <c>{limite}</c> são trocados na hora. Os padrões abaixo repetem o <c>appsettings.json</c>.
+/// </summary>
 public sealed class TextosOptions
 {
-    public string Saudacao { get; set; } = "Oi, eu sou o Sidinho. Posso tirar suas dúvidas sobre o {sistema}. Como posso ajudar?";
-    public string Encaminhamento { get; set; } = "Não consegui resolver isso por aqui. Fale com o nosso suporte pelo atendimento, no balão do canto da tela.";
-    public string Falha { get; set; } = "Não consegui responder agora. Tente de novo em alguns minutos.";
-    public string Indisponivel { get; set; } = "O Sidinho não está disponível agora. Tente de novo em alguns minutos.";
-    public string Demora { get; set; } = "Ainda estou verificando. Isso pode levar alguns minutos.";
-    public string MensagemGrande { get; set; } = "Sua mensagem passou de {limite} caracteres. Resuma e envie de novo.";
-    public string MuitasPerguntas { get; set; } = "Você fez muitas perguntas seguidas. Tente de novo em alguns minutos.";
+    public string Saudacao { get; set; } = "Oi, eu sou o Sidinho, seu assistente virtual do {sistema}. Como posso te ajudar hoje?";
+    public string Falha { get; set; } = "Não consegui processar sua pergunta agora. Tente novamente em instantes.";
+    public string Demora { get; set; } = "Ainda estou analisando sua pergunta. Isso pode levar um pouco mais de tempo.";
+    public string Indisponivel { get; set; } = "Estou indisponível no momento. Caso precise de ajuda, utilize o balão de atendimento no canto da tela.";
+    public string MensagemGrande { get; set; } = "Sua mensagem ultrapassou o limite de {limite} caracteres. Resuma sua pergunta e envie novamente.";
+    public string MuitasPerguntas { get; set; } = "Você atingiu o limite temporário de mensagens. Tente novamente mais tarde.";
+
+    public string MensagemVazia { get; set; } = "Escreva sua pergunta antes de enviar.";
+    public string PerguntaPendente { get; set; } = "Aguarde a resposta anterior para enviar uma nova pergunta.";
+    public string NovaConversaPendente { get; set; } = "Aguarde a resposta anterior para começar uma nova conversa.";
+    public string FalhaDeConexao { get; set; } = "Não foi possível conectar ao Sidinho. Verifique sua conexão e tente novamente.";
+    public string FalhaDeIdentificacao { get; set; } = "Não foi possível identificar seu usuário. Feche a janela e abra novamente.";
+    public string SoAUltimaPergunta { get; set; } = "Só a última pergunta sem resposta pode ser enviada de novo.";
+    public string AvaliacaoInvalida { get; set; } = "Escolha Sim ou Não.";
+    public string NaoAvaliavel { get; set; } = "Essa mensagem não pode ser avaliada.";
+    public string JaAvaliada { get; set; } = "Você já avaliou essa resposta.";
+    public string NaoEncontrada { get; set; } = "Não encontramos essa mensagem na sua conversa.";
+
+    public EncaminhamentosOptions Encaminhamentos { get; set; } = new();
+    public ResumoParaSuporteOptions ResumoParaSuporte { get; set; } = new();
+}
+
+/// <summary>RN-CV-08: o texto do encaminhamento depende do motivo que a IA devolveu (ver <c>Conversas.Encaminhamento</c>).</summary>
+public sealed class EncaminhamentosOptions
+{
+    /// <summary>A IA não teve certeza ou não respondeu; também todo motivo sem texto próprio.</summary>
+    public string Padrao { get; set; } = "Não tenho informações suficientes para te orientar com segurança. Nossa equipe de suporte pode te ajudar pelo balão de atendimento no canto da tela.";
+    public string Atendente { get; set; } = "Você pode falar diretamente com nossa equipe de suporte pelo balão de atendimento no canto da tela.";
+    public string Xingamento { get; set; } = "Quero te ajudar a resolver essa situação. Para um atendimento mais direcionado, entre em contato com nossa equipe de suporte pelo balão de atendimento no canto da tela.";
+    public string Irritacao { get; set; } = "Entendo sua frustração. Nossa equipe de suporte poderá analisar melhor a situação pelo balão de atendimento no canto da tela.";
+    public string Repeticao { get; set; } = "Percebi que sua dúvida ainda não foi esclarecida. Recomendo falar com nossa equipe de suporte pelo balão de atendimento no canto da tela.";
+    public string Chamado { get; set; } = "Não tenho acesso ao andamento dos chamados. Você pode consultar nossa equipe de suporte pelo balão de atendimento no canto da tela.";
+    public string JuridicoComercial { get; set; } = "Esse assunto precisa ser tratado pela nossa equipe responsável. Entre em contato pelo balão de atendimento no canto da tela.";
+
+    /// <summary>Depois de uma orientação da IA que tem uma etapa da equipe (certificado, extrato, medida de referência...).</summary>
+    public string Complemento { get; set; } = "Para dar continuidade a esse procedimento, entre em contato com nossa equipe de suporte pelo balão de atendimento no canto da tela.";
+}
+
+/// <summary>
+/// ADR-011: o resumo que a pessoa manda ao suporte pelo WhatsApp ou cola no balão de atendimento.
+/// O <c>Modelo</c> aceita <c>{sistema}</c>, <c>{protocolo}</c> e <c>{perguntas}</c>.
+/// </summary>
+public sealed class ResumoParaSuporteOptions
+{
+    public string Convite { get; set; } = "Para não precisar explicar tudo de novo, envie este resumo para a nossa equipe:";
+    public string BotaoWhatsApp { get; set; } = "Enviar pelo WhatsApp";
+    public string BotaoCopiar { get; set; } = "Copiar resumo";
+    public string Copiado { get; set; } = "Resumo copiado. Cole na conversa com o suporte.";
+    public string CopieManualmente { get; set; } = "Selecione o texto abaixo e copie.";
+    public string Modelo { get; set; } = "Olá, vim do Sidinho, o assistente do {sistema}, e preciso de ajuda da equipe de suporte.\nProtocolo: {protocolo}\nO que eu perguntei:\n{perguntas}";
 }
 
 /// <summary>IA de um sistema (ADR-007). A seção <c>Ias</c> é um dicionário pelo código do sistema.</summary>

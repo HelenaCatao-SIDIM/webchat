@@ -11,8 +11,9 @@
 (function () {
   'use strict';
 
-  var TEXTO_INDISPONIVEL = 'O Sidinho não está disponível agora. Tente de novo em alguns minutos.';
-  var TEXTO_FALHA_DE_REDE = 'Não foi possível falar com o Sidinho agora. Confira a internet e tente de novo.';
+  // Reservas para antes do primeiro estado; depois valem os textos da configuração (Chat:Textos).
+  var TEXTO_INDISPONIVEL = 'Estou indisponível no momento. Caso precise de ajuda, utilize o balão de atendimento no canto da tela.';
+  var TEXTO_FALHA_DE_REDE = 'Não foi possível conectar ao Sidinho. Verifique sua conexão e tente novamente.';
   var ESPERA_DO_PASSE_MS = 15000;
   var MARGEM_DO_PASSE_MS = 60000;
 
@@ -155,7 +156,7 @@
           throw new ErroDaApi(resposta.status, dados && dados.codigo, dados && dados.detail);
         });
       }, function () {
-        throw new ErroDaApi(0, 'rede', TEXTO_FALHA_DE_REDE);
+        throw new ErroDaApi(0, 'rede', textoFalhaDeRede());
       });
     });
   }
@@ -240,7 +241,7 @@
         mostrarIndisponivel(erro);
         return;
       }
-      mostrarAviso(erro instanceof ErroDaApi && erro.detalhe ? erro.detalhe : TEXTO_FALHA_DE_REDE);
+      mostrarAviso(erro instanceof ErroDaApi && erro.detalhe ? erro.detalhe : textoFalhaDeRede());
       if (erro instanceof ErroDaApi && (erro.status === 404 || erro.status === 409)) atualizar();
       else desenhar();
     });
@@ -325,6 +326,85 @@
     return linha;
   }
 
+  // ADR-011: no último encaminhamento, o resumo para o suporte, pelo WhatsApp ou copiado para o balão de atendimento.
+  function suporte(dados) {
+    var caixa = no('div', 'suporte');
+    caixa.appendChild(no('p', 'suporte-convite', estado.textos.conviteDoResumo));
+    var acoes = no('div', 'suporte-acoes');
+    if (dados.linkWhatsApp && dados.linkWhatsApp.indexOf('https://wa.me/') === 0) {
+      var link = no('a', 'botao botao-link', estado.textos.botaoWhatsApp);
+      link.href = dados.linkWhatsApp;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      acoes.appendChild(link);
+    }
+    var copiar = no('button', 'botao-secundario', estado.textos.botaoCopiar);
+    copiar.type = 'button';
+    var aviso = no('p', 'suporte-aviso');
+    aviso.setAttribute('role', 'status');
+    copiar.addEventListener('click', function () { copiarResumo(dados.resumo, caixa, aviso, copiar); });
+    acoes.appendChild(copiar);
+    caixa.appendChild(acoes);
+    caixa.appendChild(aviso);
+    return caixa;
+  }
+
+  // Área de transferência; no quadro de outro site ela pode ser negada: tenta a cópia pela seleção e, por último,
+  // mostra o texto selecionado para a pessoa copiar.
+  function copiarResumo(texto, caixa, aviso, botao) {
+    function copiou() {
+      aviso.textContent = estado.textos.resumoCopiado;
+      mostrarNaConversa(aviso);
+    }
+    function manual() {
+      aviso.textContent = estado.textos.copieManualmente;
+      var area = caixa.querySelector('textarea');
+      if (!area) {
+        area = no('textarea', 'suporte-texto');
+        area.readOnly = true;
+        area.rows = 6;
+        area.value = texto;
+        area.setAttribute('aria-label', estado.textos.botaoCopiar);
+        caixa.appendChild(area);
+      }
+      mostrarNaConversa(area);
+      area.focus();
+      area.select();
+    }
+    function pelaSelecao() {
+      if (copiarPelaSelecao(texto)) { botao.focus(); copiou(); } else { manual(); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(copiou, pelaSelecao);
+    } else {
+      pelaSelecao();
+    }
+  }
+
+  // Rola a conversa só o bastante para o elemento aparecer inteiro (sem rolar a página do ERP).
+  function mostrarNaConversa(elemento) {
+    var falta = elemento.getBoundingClientRect().bottom - el.conversa.getBoundingClientRect().bottom;
+    if (falta > 0) el.conversa.scrollTop += falta + 8;
+  }
+
+  function copiarPelaSelecao(texto) {
+    var area = document.createElement('textarea');
+    area.value = texto;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    var copiou = false;
+    try { copiou = document.execCommand('copy'); } catch (e) { copiou = false; }
+    document.body.removeChild(area);
+    return copiou;
+  }
+
+  function textoFalhaDeRede() {
+    return (estado && estado.textos.falhaDeConexao) || TEXTO_FALHA_DE_REDE;
+  }
+
   function falha(m) {
     var bloco = mensagem('sidinho', estado.textos.falha, 'falha');
     if (m.podeTentarDeNovo) {
@@ -391,6 +471,7 @@
         } else {
           var bloco = mensagem('sidinho', m.texto, m.tipo);
           if (m.avaliavel) bloco.appendChild(avaliacao(m));
+          if (m.suporte) bloco.appendChild(suporte(m.suporte));
           lista.appendChild(bloco);
         }
       });

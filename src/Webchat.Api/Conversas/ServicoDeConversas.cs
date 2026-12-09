@@ -38,7 +38,7 @@ public sealed class ServicoDeConversas(
     {
         var texto = Limpar(pedido.Texto);
         if (texto.Length == 0)
-            throw new ErroDoChat(StatusCodes.Status400BadRequest, "texto_vazio", "Escreva sua pergunta antes de enviar.");
+            throw new ErroDoChat(StatusCodes.Status400BadRequest, "texto_vazio", Chat.Textos.MensagemVazia);
         if (texto.Length > Chat.TamanhoMaximoMensagem)
         {
             throw new ErroDoChat(StatusCodes.Status400BadRequest, "mensagem_grande",
@@ -77,7 +77,7 @@ public sealed class ServicoDeConversas(
             if (chave is not null && await db.Mensagens.AnyAsync(m => m.ConversaId == conversa.Id && m.ChaveDeEnvio == chave, ct))
                 return false;
             if (await db.Mensagens.AnyAsync(m => m.ConversaId == conversa.Id && m.SituacaoDaPergunta == SituacoesDaPergunta.Pendente, ct))
-                throw PerguntaPendente("Espere a resposta da pergunta anterior.");
+                throw PerguntaPendente(Chat.Textos.PerguntaPendente);
         }
 
         var umaHoraAtras = agora.AddHours(-1);
@@ -139,13 +139,13 @@ public sealed class ServicoDeConversas(
     {
         var valor = pedido.Avaliacao;
         if (!Avaliacoes.Valida(valor))
-            throw new ErroDoChat(StatusCodes.Status400BadRequest, "avaliacao_invalida", "Escolha Sim ou Não.");
+            throw new ErroDoChat(StatusCodes.Status400BadRequest, "avaliacao_invalida", Chat.Textos.AvaliacaoInvalida);
 
         await using var transacao = await db.Database.BeginTransactionAsync(ct);
         var mensagem = await db.Mensagens.Where(DaPessoa(pessoa)).SingleOrDefaultAsync(m => m.Id == mensagemId, ct)
-            ?? throw ErroDoChat.NaoEncontrada();
+            ?? throw ErroDoChat.NaoEncontrada(Chat.Textos.NaoEncontrada);
         if (!Avaliavel(mensagem))
-            throw new ErroDoChat(StatusCodes.Status409Conflict, "nao_avaliavel", "Essa mensagem não pode ser avaliada.");
+            throw new ErroDoChat(StatusCodes.Status409Conflict, "nao_avaliavel", Chat.Textos.NaoAvaliavel);
 
         var agora = relogio.GetUtcNow();
         var gravadas = await db.Mensagens
@@ -156,7 +156,7 @@ public sealed class ServicoDeConversas(
         {
             await db.Entry(mensagem).ReloadAsync(ct);
             if (mensagem.Avaliacao != valor)
-                throw new ErroDoChat(StatusCodes.Status409Conflict, "ja_avaliada", "Você já avaliou essa resposta.");
+                throw new ErroDoChat(StatusCodes.Status409Conflict, "ja_avaliada", Chat.Textos.JaAvaliada);
         }
         else
         {
@@ -172,21 +172,20 @@ public sealed class ServicoDeConversas(
     public async Task<EstadoDaJanela> TentarDeNovoAsync(Pessoa pessoa, long mensagemId, CancellationToken ct)
     {
         await using var transacao = await db.Database.BeginTransactionAsync(ct);
-        var conversa = await AbertaComTravaAsync(pessoa, ct) ?? throw ErroDoChat.NaoEncontrada();
+        var conversa = await AbertaComTravaAsync(pessoa, ct) ?? throw ErroDoChat.NaoEncontrada(Chat.Textos.NaoEncontrada);
         var pergunta = await db.Mensagens.SingleOrDefaultAsync(
             m => m.Id == mensagemId && m.ConversaId == conversa.Id && m.Tipo == TiposDeMensagem.Pergunta, ct)
-            ?? throw ErroDoChat.NaoEncontrada();
+            ?? throw ErroDoChat.NaoEncontrada(Chat.Textos.NaoEncontrada);
 
         if (await db.Mensagens.AnyAsync(m => m.ConversaId == conversa.Id && m.SituacaoDaPergunta == SituacoesDaPergunta.Pendente, ct))
-            throw PerguntaPendente("Espere a resposta da pergunta anterior.");
+            throw PerguntaPendente(Chat.Textos.PerguntaPendente);
 
         var ultima = await db.Mensagens
             .Where(m => m.ConversaId == conversa.Id && m.Tipo == TiposDeMensagem.Pergunta)
             .MaxAsync(m => m.Id, ct);
         if (pergunta.SituacaoDaPergunta != SituacoesDaPergunta.Falhou || ultima != pergunta.Id)
         {
-            throw new ErroDoChat(StatusCodes.Status409Conflict, "nao_pode_tentar",
-                "Só a última pergunta sem resposta pode ser enviada de novo.");
+            throw new ErroDoChat(StatusCodes.Status409Conflict, "nao_pode_tentar", Chat.Textos.SoAUltimaPergunta);
         }
 
         var agora = relogio.GetUtcNow();
@@ -211,7 +210,7 @@ public sealed class ServicoDeConversas(
         if (conversa is not null)
         {
             if (await db.Mensagens.AnyAsync(m => m.ConversaId == conversa.Id && m.SituacaoDaPergunta == SituacoesDaPergunta.Pendente, ct))
-                throw PerguntaPendente("Espere a resposta antes de começar uma nova conversa.");
+                throw PerguntaPendente(Chat.Textos.NovaConversaPendente);
 
             var agora = relogio.GetUtcNow();
             conversa.Situacao = Situacoes.Encerrada;
@@ -289,6 +288,10 @@ public sealed class ServicoDeConversas(
             var agora = relogio.GetUtcNow();
             var ultimaPergunta = mensagens.LastOrDefault(m => m.Tipo == TiposDeMensagem.Pergunta);
             var aguardando = mensagens.Any(m => m.SituacaoDaPergunta == SituacoesDaPergunta.Pendente);
+            var ultimoEncaminhamento = mensagens.LastOrDefault(m => m.Tipo == TiposDeMensagem.Encaminhamento);
+            var suporte = ultimoEncaminhamento is null
+                ? null
+                : await SuporteAsync(conversa, ultimoEncaminhamento.Id, NomeDoSistema(pessoa.Sistema), ct);
 
             daJanela = new ConversaDaJanela(conversa.Protocolo, aguardando, mensagens.Select(m => new MensagemDaJanela(
                 m.Id,
@@ -302,18 +305,45 @@ public sealed class ServicoDeConversas(
                     : null,
                 m.SituacaoDaPergunta == SituacoesDaPergunta.Falhou && m == ultimaPergunta && !aguardando,
                 Avaliavel(m),
-                m.Avaliacao)).ToList());
+                m.Avaliacao,
+                m == ultimoEncaminhamento ? suporte : null)).ToList());
         }
 
         var nome = NomeDoSistema(pessoa.Sistema);
         return new EstadoDaJanela(
             new SistemaDaJanela(pessoa.Sistema, nome),
             Saudacao(pessoa.Sistema),
-            new TextosDaJanela(Chat.Textos.Falha, Chat.Textos.Demora, Chat.Textos.Indisponivel),
+            Textos(),
             Chat.TamanhoMaximoMensagem,
             Chat.SegundosParaAvisoDeDemora,
             Chat.ConsultaACadaMs,
             daJanela);
+    }
+
+    private TextosDaJanela Textos()
+    {
+        var t = Chat.Textos;
+        var r = t.ResumoParaSuporte;
+        return new TextosDaJanela(t.Falha, t.Demora, t.Indisponivel, t.FalhaDeConexao,
+            r.Convite, r.BotaoWhatsApp, r.BotaoCopiar, r.Copiado, r.CopieManualmente);
+    }
+
+    /// <summary>
+    /// ADR-011: o resumo para o suporte, com as perguntas da pessoa até o encaminhamento, e o link do WhatsApp.
+    /// Só o último encaminhamento da conversa leva os botões.
+    /// </summary>
+    private async Task<SuporteDaJanela> SuporteAsync(Conversa conversa, long encaminhamentoId, string sistema, CancellationToken ct)
+    {
+        var perguntas = await db.Mensagens.AsNoTracking()
+            .Where(m => m.ConversaId == conversa.Id && m.Tipo == TiposDeMensagem.Pergunta && m.Id < encaminhamentoId)
+            .OrderByDescending(m => m.Id)
+            .Take(20)
+            .Select(m => m.Texto)
+            .ToListAsync(ct);
+        perguntas.Reverse();
+
+        var resumo = Encaminhamento.Resumo(Chat.Textos.ResumoParaSuporte.Modelo, sistema, conversa.Protocolo, perguntas);
+        return new SuporteDaJanela(resumo, Encaminhamento.LinkDoWhatsApp(Chat.WhatsAppDoSuporte, resumo));
     }
 
     private async Task<Conversa?> AbertaComTravaAsync(Pessoa pessoa, CancellationToken ct)

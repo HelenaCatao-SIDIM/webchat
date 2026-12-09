@@ -10,7 +10,6 @@ namespace Webchat.Tests;
 [Collection(ColecaoDoBanco.Nome)]
 public sealed class SerpiaTests(BancoDeTeste banco)
 {
-    private const string Encaminhamento = "Não consegui resolver isso por aqui. Fale com o nosso suporte pelo atendimento, no balão do canto da tela.";
 
     private static string ResultadoCompleto(string texto, bool precisaDePessoa = false, string? motivo = null) => JsonSerializer.Serialize(new
     {
@@ -102,7 +101,8 @@ public sealed class SerpiaTests(BancoDeTeste banco)
 
         var mensagens = estado.Conversa!.Mensagens;
         Assert.Equal(["saudacao", "pergunta", "encaminhamento"], mensagens.Select(m => m.Tipo));
-        Assert.Equal(Encaminhamento, mensagens[2].Texto);
+        var esperado = motivo == "xingamento" ? app.Textos.Encaminhamentos.Xingamento : app.Textos.Encaminhamentos.Atendente;
+        Assert.Equal(esperado, mensagens[2].Texto);
         Assert.Equal(motivo, await banco.ValorAsync<string>(
             "SELECT dados->>'motivo' FROM eventos WHERE mensagem_id = $1 AND tipo = 'precisa_de_pessoa'", mensagens[2].Id));
         Assert.True(await banco.ValorAsync<bool>("SELECT precisou_de_pessoa FROM conversas WHERE protocolo = $1", estado.Conversa.Protocolo));
@@ -122,7 +122,7 @@ public sealed class SerpiaTests(BancoDeTeste banco)
 
         var mensagens = estado.Conversa!.Mensagens;
         Assert.Equal(["saudacao", "pergunta", "encaminhamento"], mensagens.Select(m => m.Tipo));
-        Assert.Equal(Encaminhamento, mensagens[2].Texto);
+        Assert.Equal(app.Textos.Encaminhamentos.Padrao, mensagens[2].Texto);
         Assert.Equal("contato_externo", await banco.ValorAsync<string>(
             "SELECT dados->>'motivo' FROM eventos WHERE mensagem_id = $1 AND tipo = 'precisa_de_pessoa'", mensagens[2].Id));
         Assert.Equal("true", await banco.ValorAsync<string>(
@@ -165,7 +165,7 @@ public sealed class SerpiaTests(BancoDeTeste banco)
         var pergunta = estado.Conversa!.Mensagens.Last();
         Assert.Equal("falhou", pergunta.Situacao);
         Assert.True(pergunta.PodeTentarDeNovo);
-        Assert.Equal("Não consegui responder agora. Tente de novo em alguns minutos.", estado.Textos.Falha);
+        Assert.Equal(app.Textos.Falha, estado.Textos.Falha);
         Assert.Equal("fora_do_ar", await banco.ValorAsync<string>(
             "SELECT dados->>'motivo' FROM eventos WHERE mensagem_id = $1 AND tipo = 'ia_falhou'", pergunta.Id));
 

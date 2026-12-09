@@ -7,7 +7,7 @@ Repositórios deste milestone: sinc e webchat.
 ## Contexto
 
 - Plano e escopo deste milestone: `@docs/produto/8-milestones-do-mvp.md` (seção M4).
-- Regras: `@docs/produto/2-especificacao-funcional.md`, seções 7 (RN-AD-01 a RN-AD-07) e 3 (lido da plataforma). No piloto vale o limite de `@docs/produto/7-escopo-do-mvp.md`; o que a Especificação descreve além disso NÃO entra.
+- Regras: `@docs/produto/2-especificacao-funcional.md`, seções 7 (RN-AD-01 a RN-AD-07, com a busca pelo protocolo: é com ele que o suporte chega à conversa a partir do resumo enviado pelo WhatsApp, ADR-011) e 3 (lido da plataforma). No piloto vale o limite de `@docs/produto/7-escopo-do-mvp.md`; o que a Especificação descreve além disso NÃO entra.
 - Decisões técnicas: `@docs/produto/3-arquitetura.md` e ADR-003 em `@docs/produto/4-adrs.md`.
 - O que já foi construído: `@_build_plan/milestones/*/milestone-log.md` dos milestones anteriores.
 - Regras de construção: `@AGENTS.md`.

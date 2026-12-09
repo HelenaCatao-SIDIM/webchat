@@ -5,6 +5,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Webchat.Configuracao;
 using Webchat.Ia;
 using Webchat.Passe;
 
@@ -21,6 +23,9 @@ public sealed class FabricaDoWebchat(
     public const string Segredo = "segredo-dos-testes-do-webchat-com-mais-de-32-bytes";
 
     public ConcurrentQueue<string> Log { get; } = new();
+
+    /// <summary>Os textos configurados (<c>Chat:Textos</c>): os testes conferem qual texto aparece, não a redação.</summary>
+    public TextosOptions Textos => Services.GetRequiredService<IOptions<ChatOptions>>().Value.Textos;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

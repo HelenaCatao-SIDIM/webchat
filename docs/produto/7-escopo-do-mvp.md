@@ -21,7 +21,7 @@ Ajustes de 09/12/2026: matriz criada. Piloto sem atendente humano, só no SERP, 
 |---|---|---|---|---|
 | Conversar com o Sidinho | MVP | Perguntar, "digitando…", resposta em texto simples, uma pergunta por vez, retomar ao reabrir, "Nova conversa" | Anexos da pessoa; área da tela em toda pergunta | RN-CV-01 a RN-CV-06, RN-CV-11, RN-CV-13 |
 | Avaliar a resposta | MVP | "Isso ajudou? Sim / Não" em cada resposta com texto da IA | Comentário livre na avaliação | RN-CV-07 |
-| Quando não resolve | MVP básico | Mostra a orientação da IA e o encaminhamento para o atendimento do Fortics; marca "precisou de pessoa" com o motivo | Transferir para atendente no webchat | RN-CV-08; QA-006 |
+| Quando não resolve | MVP básico | Mostra a orientação da IA e o encaminhamento para o atendimento do Fortics, com texto por motivo e o resumo para enviar pelo WhatsApp do suporte ou copiar; marca "precisou de pessoa" com o motivo | Transferir para atendente no webchat; pedir o telefone e mandar pela API do WhatsApp | RN-CV-08; ADR-011; QA-006; QA-007 |
 | Falha e limites | MVP | Mensagem de falha com "Tentar de novo"; limites contados no servidor | — | RN-CV-09, RN-CV-10; QA-004 |
 | Conversa aberta pelo erro | MVP básico | Começa com o texto do erro e a área da tela | Outros ERPs | RN-CV-12 |
 

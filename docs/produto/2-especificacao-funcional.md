@@ -6,6 +6,7 @@ Fonte oficial do comportamento do webchat e do Sidinho. Para o que é construíd
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| v1.3 | 09/12/2026 | Textos do Sidinho revisados pela Helena, todos na configuração (5.7, QA-003). Encaminhamento com texto por motivo e resumo para o suporte, com link do WhatsApp e "Copiar resumo" (RN-CV-08, ADR-011). RN-IA-05 esclarece que o WhatsApp vem do webchat, nunca da IA. Diretrizes de comunicação do Sidinho (RN-IA-06). A administração busca pelo protocolo (RN-AD-03). |
 | v1.2 | 09/12/2026 | M2: se um texto da IA citar WhatsApp ou telefone, o webchat não o mostra e vale só o encaminhamento (RN-IA-05). |
 | v1.1 | 09/12/2026 | Esclarecimentos do M1, sem mudar o que foi decidido: a conversa só é gravada na primeira pergunta (RN-CV-02); resposta da IA sem texto também encaminha (RN-CV-08); "Tentar de novo" só na última pergunta que falhou (RN-CV-09); o limite por hora conta perguntas novas e a mensagem recusada volta para a caixa (RN-CV-10); "Nova conversa" espera a resposta pendente e conversa esperando resposta não é encerrada por inatividade (RN-CV-11); o que vai no histórico para a IA (RN-IA-02); tipo da mensagem no modelo de dados (3). |
 | v1.0 | 09/12/2026 | Criação a partir de `regras-assistente-v1.md`, do capítulo 15 da branch `claude/pensive-cray-j6o6ok` do SINC e das decisões de 09/12/2026 com a Helena: webchat como serviço próprio, bolinha flutuante com X, Sidinho, uma IA por sistema (SERPIA no SERP), abertura no erro, avaliação das respostas, administração com os usuários da plataforma, piloto sem atendente humano. |
@@ -20,7 +21,7 @@ O webchat é um serviço próprio (fora do SINC) que guarda as conversas, chama 
 - Abertura automática da bolinha quando aparece um erro na tela, oferecendo explicar o erro (4.3).
 - Conversa com o Sidinho, retomada ao reabrir, com avaliação "Isso ajudou?" em cada resposta (capítulo 5).
 - Uma IA por sistema; no piloto, só o SERP, com o SERPIA (capítulo 6).
-- Quando a IA diz que precisa de uma pessoa, o Sidinho orienta a procurar o atendimento do Fortics (RN-CV-08).
+- Quando a IA diz que precisa de uma pessoa, o Sidinho orienta a procurar o suporte pelo balão de atendimento e oferece um resumo da conversa para enviar pelo WhatsApp do suporte ou colar no balão (RN-CV-08, ADR-011).
 - Administração: login com os usuários da plataforma SIDIM, lista de conversas com indicadores e o caminho da IA em cada resposta (capítulo 7).
 
 ### Fora do escopo atual
@@ -30,6 +31,7 @@ O webchat é um serviço próprio (fora do SINC) que guarda as conversas, chama 
 - Consultar tickets do SINC ou o banco do ERP.
 - Outros ERPs além do SERP.
 - Privacidade e LGPD, inclusive avisar que o Sidinho é uma IA: antes de ampliar além do piloto, QA-005.
+- Pedir o telefone da pessoa e mandar a mensagem ao suporte pela API do WhatsApp: QA-007.
 - Lista completa em 8.1.
 
 ## 2. Princípios e glossário
@@ -60,6 +62,7 @@ O webchat é um serviço próprio (fora do SINC) que guarda as conversas, chama 
 | Caminho da IA | O que a IA fez para responder: classificação, confiança, passos, evidências, tempo e custo. Só a equipe vê. |
 | Precisa de pessoa | Marca que a IA põe na resposta quando não resolveu e uma pessoa deve atender. |
 | Protocolo | Número da conversa, com prefixo `CH-`, que nunca colide com os protocolos do Fortics. |
+| Resumo para o suporte | Texto pronto com o sistema, o protocolo e as perguntas da pessoa, que ela envia ao suporte pelo WhatsApp ou cola no balão de atendimento (RN-CV-08). |
 
 ## 3. Modelo de dados
 
@@ -100,7 +103,7 @@ Sistemas (`erp_systems`), clientes (`customers`, `clients`), pessoas (`client_us
 
 ### Configuração do webchat
 
-IA de cada sistema (endereço e credencial), limites (RN-CV-10), textos do Sidinho (QA-003) e a chave geral (RN-BO-02).
+IA de cada sistema (endereço e credencial), limites (RN-CV-10), textos do Sidinho (5.7), o WhatsApp do suporte (RN-CV-08) e a chave geral (RN-BO-02).
 
 ## 4. Bolinha no ERP
 
@@ -109,7 +112,7 @@ Construída no `sinc.js` e no SINC Admin. O webchat só serve a janela.
 ### 4.1 Liberação e exibição
 
 - **RN-BO-01**: O Sidinho é liberado no SINC Admin por sistema e por cliente e nasce desligado. Sem liberação, a bolinha não aparece e o SINC recusa o passe do chat. Ligar e desligar entram no log de atividades do SINC.
-- **RN-BO-02**: O webchat tem uma chave geral. Desligada, o webchat recusa todo passe e a janela mostra o texto de indisponível (QA-003), mesmo com a liberação ligada no SINC.
+- **RN-BO-02**: O webchat tem uma chave geral. Desligada, o webchat recusa todo passe e a janela mostra o texto de indisponível (5.7), mesmo com a liberação ligada no SINC.
 - **RN-BO-03**: A bolinha só aparece com o painel do SINC montado e com sessão válida. A informação de que o Sidinho está liberado chega numa consulta que o painel já faz ao abrir; nenhuma consulta nova roda em segundo plano por causa do chat.
 - **RN-BO-04**: A bolinha fica no canto de baixo à direita, acima da bolinha do Fortics. A distância da borda de baixo é configurada por sistema no SINC Admin (0 a 400 pixels, como o cartão da pesquisa, SINC RN-PQ-40), com um padrão que não cobre a bolinha do Fortics.
 - **RN-BO-05**: A janela e o passe só são pedidos quando a pessoa clica na bolinha ou no "Explicar" (RN-BO-09). Antes disso, nada do webchat é carregado.
@@ -128,29 +131,42 @@ Construída no `sinc.js` e no SINC Admin. O webchat só serve a janela.
 
 ## 5. Conversa
 
-A janela do cliente, servida pelo webchat. Textos do Sidinho: QA-003.
+A janela do cliente, servida pelo webchat. Textos do Sidinho: 5.7.
 
 ### 5.1 Quem conversa
 
 - **RN-CV-01**: A conversa é de quem a abriu. Sistema, cliente e pessoa vêm do passe do chat emitido pelo SINC, nunca do pedido do navegador. Ninguém vê conversa de outra pessoa, nem do mesmo cliente; pedir a conversa de outra pessoa responde "não encontrada".
 - **RN-CV-02**: Cada pessoa tem no máximo uma conversa aberta por sistema e cliente. Abrir a janela retoma a conversa aberta, com as mensagens anteriores; sem conversa aberta, começa uma nova com a saudação. A conversa só é gravada quando a pessoa envia a primeira pergunta: abrir a janela e fechar sem perguntar não cria conversa.
-- **RN-CV-03**: A saudação ao começar pela bolinha é "Oi, eu sou o Sidinho. Posso tirar suas dúvidas sobre o <sistema>. Como posso ajudar?". O Sidinho não diz que é uma IA no piloto (QA-005).
+- **RN-CV-03**: A saudação ao começar pela bolinha é "Oi, eu sou o Sidinho, seu assistente virtual do <sistema>. Como posso te ajudar hoje?". O Sidinho se apresenta como assistente virtual e não diz que é uma IA no piloto (QA-005).
 
 ### 5.2 Perguntar e receber a resposta
 
 - **RN-CV-04**: A mensagem enviada aparece na hora e o Sidinho mostra "digitando…" até a resposta. Enquanto ele responde, a caixa de texto fica bloqueada: uma pergunta por vez.
-- **RN-CV-05**: A resposta pode levar alguns minutos. Depois de 20 segundos sem resposta, o "digitando…" vira "Ainda estou verificando. Isso pode levar alguns minutos.". Fechar a janela ou trocar de tela não perde a resposta: ela aparece quando a janela for aberta de novo.
+- **RN-CV-05**: A resposta pode levar alguns minutos. Depois de 20 segundos sem resposta, o "digitando…" vira "Ainda estou analisando sua pergunta. Isso pode levar um pouco mais de tempo.". Fechar a janela ou trocar de tela não perde a resposta: ela aparece quando a janela for aberta de novo.
 - **RN-CV-06**: Tudo o que aparece na conversa é texto simples, com quebras de linha. Links só `https`, abertos em outra aba; outro endereço aparece como texto. Nada de HTML, imagem ou script vindo da IA ou da pessoa.
 - **RN-CV-07**: Cada resposta do Sidinho com texto da IA tem "Isso ajudou?" com "Sim" e "Não". A pessoa avalia uma vez por resposta. Mensagens fixas (encaminhamento, falha, indisponível) não têm avaliação.
 
 ### 5.3 Quando o Sidinho não resolve
 
-- **RN-CV-08**: Quando a resposta da IA vem marcada "precisa de pessoa", a janela mostra o texto da IA, quando ele orienta algo (por exemplo, como anexar o certificado), e logo depois o texto de encaminhamento: "Não consegui resolver isso por aqui. Fale com o nosso suporte pelo atendimento, no balão do canto da tela.". Sem orientação da IA, aparece só o encaminhamento. Resposta da IA sem texto e sem a marca também mostra só o encaminhamento (motivo `resposta_vazia`): a pessoa nunca fica sem resposta. A conversa continua aberta e a pessoa pode seguir perguntando. A conversa fica marcada "precisou de pessoa", com o motivo que a IA informou. No piloto, nada é transferido: o atendimento humano é o do Fortics.
-- **RN-CV-09**: Se a IA estiver fora do ar, passar do tempo limite (RN-IA-04) ou devolver erro, a janela mostra "Não consegui responder agora. Tente de novo em alguns minutos." com o botão "Tentar de novo", que reenvia a mesma pergunta. O botão aparece só na última pergunta da conversa; se a pessoa já perguntou outra coisa depois, a falha fica na conversa sem o botão.
+- **RN-CV-08**: Quando a resposta da IA vem marcada "precisa de pessoa", a janela mostra o texto da IA, quando ele orienta algo (por exemplo, como anexar o certificado), e logo depois o texto de encaminhamento do webchat. O texto depende do motivo que a IA informou:
+
+  | Motivo da IA | Texto |
+  |---|---|
+  | `pedido_de_suporte` (a pessoa pediu atendente) | "Você pode falar diretamente com nossa equipe de suporte pelo balão de atendimento no canto da tela." |
+  | `xingamento` | "Quero te ajudar a resolver essa situação. Para um atendimento mais direcionado, entre em contato com nossa equipe de suporte pelo balão de atendimento no canto da tela." |
+  | `exaltacao` (irritação) | "Entendo sua frustração. Nossa equipe de suporte poderá analisar melhor a situação pelo balão de atendimento no canto da tela." |
+  | `repeticao` (a mesma dúvida de novo) | "Percebi que sua dúvida ainda não foi esclarecida. Recomendo falar com nossa equipe de suporte pelo balão de atendimento no canto da tela." |
+  | `andamento_de_demanda` (chamado ou ticket) | "Não tenho acesso ao andamento dos chamados. Você pode consultar nossa equipe de suporte pelo balão de atendimento no canto da tela." |
+  | `juridico_comercial` | "Esse assunto precisa ser tratado pela nossa equipe responsável. Entre em contato pelo balão de atendimento no canto da tela." |
+  | Outro motivo, depois de uma orientação da IA (complemento: o Sidinho ajudou e falta uma etapa da equipe) | "Para dar continuidade a esse procedimento, entre em contato com nossa equipe de suporte pelo balão de atendimento no canto da tela." |
+  | Outro motivo, sem orientação da IA (padrão) | "Não tenho informações suficientes para te orientar com segurança. Nossa equipe de suporte pode te ajudar pelo balão de atendimento no canto da tela." |
+
+  Resposta da IA sem texto e sem a marca também mostra o padrão (motivo `resposta_vazia`): a pessoa nunca fica sem resposta. Logo abaixo do encaminhamento, a janela oferece o resumo para o suporte: "Para não precisar explicar tudo de novo, envie este resumo para a nossa equipe:", com os botões "Enviar pelo WhatsApp" (abre o WhatsApp do suporte, em outra aba, com o resumo já escrito; a pessoa só envia) e "Copiar resumo" (para colar no balão de atendimento; ao copiar, "Resumo copiado. Cole na conversa com o suporte."; se o navegador não deixar copiar, o resumo aparece selecionado com "Selecione o texto abaixo e copie."). O resumo é montado pelo webchat, não pela IA: "Olá, vim do Sidinho, o assistente do <sistema>, e preciso de ajuda da equipe de suporte.", o protocolo e as perguntas da pessoa até ali, nas palavras dela (as últimas 20, cada uma com até 300 caracteres; o resumo tem até 1.500 caracteres e as perguntas mais antigas saem primeiro). O resumo aparece no máximo uma vez na conversa: só no último encaminhamento. Sem WhatsApp do suporte na configuração, só o "Copiar resumo". A conversa continua aberta e a pessoa pode seguir perguntando. A conversa fica marcada "precisou de pessoa", com o motivo que a IA informou. No piloto, nada é transferido e o webchat não pede o telefone da pessoa (QA-007): o atendimento humano é o do Fortics.
+- **RN-CV-09**: Se a IA estiver fora do ar, passar do tempo limite (RN-IA-04) ou devolver erro, a janela mostra "Não consegui processar sua pergunta agora. Tente novamente em instantes." com o botão "Tentar de novo", que reenvia a mesma pergunta. O botão aparece só na última pergunta da conversa; se a pessoa já perguntou outra coisa depois, a falha fica na conversa sem o botão.
 
 ### 5.4 Limites e encerramento
 
-- **RN-CV-10**: O servidor limita o tamanho da mensagem e quantas perguntas a pessoa faz por hora (padrão proposto: 1.000 caracteres e 20 perguntas, QA-004). Passou do limite, a mensagem é recusada com um texto que diz o que fazer ("Sua mensagem passou de 1.000 caracteres. Resuma e envie de novo." ou "Você fez muitas perguntas seguidas. Tente de novo em alguns minutos."). O limite por hora conta as perguntas novas da pessoa naquele sistema e cliente; "Tentar de novo" não conta. A mensagem recusada volta para a caixa de texto, para a pessoa corrigir.
+- **RN-CV-10**: O servidor limita o tamanho da mensagem e quantas perguntas a pessoa faz por hora (padrão proposto: 1.000 caracteres e 20 perguntas, QA-004). Passou do limite, a mensagem é recusada com um texto que diz o que fazer ("Sua mensagem ultrapassou o limite de 1.000 caracteres. Resuma sua pergunta e envie novamente." ou "Você atingiu o limite temporário de mensagens. Tente novamente mais tarde."). O limite por hora conta as perguntas novas da pessoa naquele sistema e cliente; "Tentar de novo" não conta. A mensagem recusada volta para a caixa de texto, para a pessoa corrigir.
 - **RN-CV-11**: A conversa é encerrada quando a pessoa clica em "Nova conversa" (desfecho `nova_conversa`) ou quando fica sem mensagem além do limite de inatividade (padrão proposto: 60 minutos, desfecho `inativa`, QA-004). Conversa encerrada não reabre; abrir a janela depois disso começa uma nova. Enquanto uma pergunta espera resposta, "Nova conversa" fica bloqueado e a conversa não é encerrada por inatividade.
 
 ### 5.5 Conversa aberta pelo erro
@@ -161,13 +177,39 @@ A janela do cliente, servida pelo webchat. Textos do Sidinho: QA-003.
 
 - **RN-CV-13**: A janela segue o tema do painel do SINC (claro ou escuro), em português do Brasil, com título "Sidinho", botão de minimizar e "Nova conversa".
 
+### 5.7 Textos do Sidinho
+
+Revisados pela Helena em 09/12/2026 (QA-003). Todos ficam na configuração do webchat (`Chat:Textos`) e podem mudar sem nova versão. Seguem as diretrizes de RN-IA-06. Os encaminhamentos e o resumo estão em RN-CV-08.
+
+| Onde aparece | Texto |
+|---|---|
+| Saudação (RN-CV-03) | "Oi, eu sou o Sidinho, seu assistente virtual do <sistema>. Como posso te ajudar hoje?" |
+| Demora (RN-CV-05) | "Ainda estou analisando sua pergunta. Isso pode levar um pouco mais de tempo." |
+| Falha da IA (RN-CV-09) | "Não consegui processar sua pergunta agora. Tente novamente em instantes." |
+| Indisponível (RN-BO-02, RN-BO-08, RN-IA-01) | "Estou indisponível no momento. Caso precise de ajuda, utilize o balão de atendimento no canto da tela." |
+| Mensagem grande (RN-CV-10) | "Sua mensagem ultrapassou o limite de <limite> caracteres. Resuma sua pergunta e envie novamente." |
+| Perguntas por hora (RN-CV-10) | "Você atingiu o limite temporário de mensagens. Tente novamente mais tarde." |
+| Enviar sem escrever | "Escreva sua pergunta antes de enviar." |
+| Enviar com outra pergunta esperando resposta | "Aguarde a resposta anterior para enviar uma nova pergunta." |
+| "Nova conversa" com pergunta esperando resposta | "Aguarde a resposta anterior para começar uma nova conversa." |
+| Falha de rede na janela | "Não foi possível conectar ao Sidinho. Verifique sua conexão e tente novamente." |
+| Passe recusado (a janela mostra indisponível; o texto fica na API) | "Não foi possível identificar seu usuário. Feche a janela e abra novamente." |
+| "Tentar de novo" numa pergunta que não é a última que falhou | "Só a última pergunta sem resposta pode ser enviada de novo." |
+| Avaliação com valor estranho | "Escolha Sim ou Não." |
+| Avaliar mensagem que não é resposta da IA | "Essa mensagem não pode ser avaliada." |
+| Avaliar de novo com outro valor | "Você já avaliou essa resposta." |
+| Mensagem de outra pessoa | "Não encontramos essa mensagem na sua conversa." |
+
+Ainda sem revisão (QA-003): a oferta no erro e a mensagem do "Explicar" (RN-BO-09, RN-CV-12, M5) e os textos do resumo para o suporte (RN-CV-08), propostos na construção.
+
 ## 6. Integração com as IAs
 
 - **RN-IA-01**: Cada sistema tem a sua IA, configurada no webchat por código do sistema. No piloto, só o SERP, com o SERPIA. Passe de um sistema sem IA configurada é recusado e a janela mostra o texto de indisponível.
 - **RN-IA-02**: O webchat chama a IA pelo servidor; o navegador nunca fala com ela. Manda só: a pergunta, as últimas mensagens da conversa (padrão 10, contando só as perguntas respondidas e os textos da IA; a saudação e o encaminhamento, que são textos do webchat, não vão), o sistema e, nas conversas abertas por erro, o texto do erro e a área da tela. Nunca manda o passe, o token do painel, o nome, o identificador da pessoa nem o cliente.
 - **RN-IA-03**: A IA responde no formato do ADR-007: texto para a pessoa, classificação, confiança, se precisa de pessoa e o motivo, e o caminho (passos, evidências, métricas). O webchat guarda tudo e mostra à pessoa só o texto (RN-CV-06), seguido do encaminhamento quando precisa de pessoa (RN-CV-08).
 - **RN-IA-04**: O webchat espera a IA até o tempo limite configurado (maior que o limite da própria IA; no SERPIA, 180 segundos). Não tenta de novo sozinho: quem tenta de novo é a pessoa (RN-CV-09).
-- **RN-IA-05**: A IA nunca decide o que acontece na conversa além da marca "precisa de pessoa" e do motivo: não cita WhatsApp, telefone nem link de atendimento, não muda a situação da conversa e não pede ação na tela. O texto de encaminhamento é do webchat (RN-CV-08). Se mesmo assim o texto da IA citar WhatsApp ou telefone, o webchat não mostra esse texto: aparece só o encaminhamento, como em "precisa de pessoa" sem orientação, com o motivo da IA ou `contato_externo`; o resultado completo continua guardado para a administração.
+- **RN-IA-05**: A IA nunca decide o que acontece na conversa além da marca "precisa de pessoa" e do motivo: não cita WhatsApp, telefone nem link de atendimento, não muda a situação da conversa e não pede ação na tela. O texto de encaminhamento, o resumo e o link do WhatsApp do suporte são do webchat, montados a partir da configuração (RN-CV-08, ADR-011), nunca do texto da IA. Se mesmo assim o texto da IA citar WhatsApp ou telefone, o webchat não mostra esse texto: aparece só o encaminhamento, como em "precisa de pessoa" sem orientação, com o motivo da IA ou `contato_externo`; o resultado completo continua guardado para a administração.
+- **RN-IA-06**: O texto da IA segue as diretrizes de comunicação do Sidinho (Helena, 09/12/2026), que valem também para os textos do webchat (5.7): fala em primeira pessoa, como o Sidinho; linguagem simples, cordial e profissional; não repreende o usuário nem o responsabiliza por falhas técnicas; não pede desculpas em excesso; não transmite insegurança quando a equipe de suporte faz parte do procedimento; não promete transferência, abertura de chamado nem ação que não consegue executar; não inventa informação para evitar encaminhar ao suporte; evita exclamações, emojis e informalidade excessiva; diferencia as limitações do Sidinho das do sistema: não saber como fazer uma operação não autoriza dizer que o sistema não tem a funcionalidade. Depois de uma orientação útil, o encaminhamento não soa como se o Sidinho não tivesse ajudado (complemento, RN-CV-08).
 
 ## 7. Administração
 
@@ -175,7 +217,7 @@ No endereço do webchat, para os usuários da SIDIM.
 
 - **RN-AD-01**: O login é com o e-mail e a senha da plataforma SIDIM, os mesmos do SINC e do ReportS. Usuário inativo não entra. Convite, troca e redefinição de senha continuam no SINC Admin.
 - **RN-AD-02**: O acesso é por permissão da plataforma, como no SINC e no ReportS. No piloto há uma: `webchat.conversas` ("Ver as conversas do Sidinho e o caminho da IA"). O papel Administrador tem todas. Quem não tem nenhuma permissão do webchat não entra. A permissão é conferida a cada acesso: revogar no SINC Admin vale na hora. Para todos verem as conversas, basta dar a permissão a todos os papéis.
-- **RN-AD-03**: A lista de conversas mostra, da mais recente para a mais antiga: protocolo, data, sistema, cliente, pessoa, origem, situação e desfecho, se precisou de pessoa e as avaliações. Filtros: período, sistema, cliente, origem, precisou de pessoa e avaliação "não ajudou". Só leitura.
+- **RN-AD-03**: A lista de conversas mostra, da mais recente para a mais antiga: protocolo, data, sistema, cliente, pessoa, origem, situação e desfecho, se precisou de pessoa e as avaliações. Filtros: período, sistema, cliente, origem, precisou de pessoa e avaliação "não ajudou"; busca pelo protocolo, que chega ao suporte no resumo (RN-CV-08). Só leitura.
 - **RN-AD-04**: Acima da lista, indicadores do período filtrado: conversas, conversas abertas por erro, percentual de respostas avaliadas como "ajudou" (entre as avaliadas), percentual de conversas que precisaram de pessoa, tempo médio de resposta e custo estimado da IA.
 - **RN-AD-05**: Ao abrir uma conversa: as mensagens em balões e, em cada resposta do Sidinho, o caminho da IA — classificação, confiança, motivo de "precisa de pessoa", passos (ferramenta, resumo e duração), evidências (arquivo e linhas), tempo, tokens e custo estimado — e a avaliação da pessoa.
 - **RN-AD-06**: Os nomes de sistema, cliente e pessoa vêm da plataforma; sem nome cadastrado, aparece o identificador.
@@ -188,7 +230,7 @@ No endereço do webchat, para os usuários da SIDIM.
 | Item da matriz (aba 7) | Regras e trechos afetados | No MVP |
 |---|---|---|
 | Abertura no erro | RN-BO-09 a RN-BO-11, RN-CV-12 | Só no SERP |
-| Quando o Sidinho não resolve | RN-CV-08 | Orienta a procurar o Fortics; sem transferência |
+| Quando o Sidinho não resolve | RN-CV-08 | Orienta a procurar o suporte pelo balão, com o resumo para enviar pelo WhatsApp ou colar; sem transferência |
 | IA por sistema | RN-IA-01 | Só o SERP (SERPIA) |
 | Atendente humano | Fase 2 (QA-006); tipos de evento e situações reservados em 3 | Fora |
 
@@ -206,4 +248,5 @@ No endereço do webchat, para os usuários da SIDIM.
 | "Mostrar na tela" (tutorial indicado pelo Sidinho) | Depende de decisão sobre a IA indicar tutoriais do SINC. |
 | Anexos enviados pela pessoa | Fase 2. |
 | Contador na bolinha e aviso no sino do SINC | Só faz sentido com atendente humano. |
+| Pedir o telefone e mandar a mensagem ao suporte pela API do WhatsApp | QA-007. |
 | Exportar conversas e relatórios | Depois do piloto. |
