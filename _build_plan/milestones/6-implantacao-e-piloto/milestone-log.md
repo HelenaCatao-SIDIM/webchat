@@ -123,6 +123,10 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 9. O código entra com `git init` mais `fetch`, não com `git clone`: a pasta do usuário já tem o `.ssh` da chave de deploy, e o `git clone` recusa pasta que não está vazia.
 10. O timer do SERP roda às 06:00 UTC (03:00 em Brasília), depois do backup das 03:00 UTC, e o `serpia-projeto.service` chama o script com `bash`, porque o `sync-projeto.sh` não está marcado como executável no Git.
 11. O nginx não põe `X-Frame-Options` (a janela abre em quadro; a administração já manda `DENY`) e limita o corpo a 64 KB (a mensagem tem até 1.000 caracteres).
+12. Acesso ao Azure DevOps por token pessoal só de leitura (decidido pela Helena em 10/12/2026, nota no ADR-012). O token fica no `~/.git-credentials` do `serpia` (`credential.helper store`), não na URL:
+    - na URL, ele ia para o log do `serpia-projeto` (o script escreve "Clonando <url>"), para a lista de processos e para o `.git/config` da cópia;
+    - a URL não pode ter o `<organização>@` que o botão Clone do Azure põe: com usuário na URL, o git só aceita credencial desse usuário (testado com `git credential fill`);
+    - o `sync-projeto.sh` passou a esconder usuário e token no log, se alguém os puser na URL.
 
 ## O que não foi verificado
 
@@ -136,9 +140,8 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 ## O que falta para fechar o M6
 
 1. Juntar a branch `claude/eloquent-turing-c59y3q` à `main` nos três repositórios (`sinc`, `serpia`, `webchat`): todo `bin/deploy` publica a `main`.
-2. Decidir:
+2. Decidir (o acesso ao Azure DevOps já foi decidido: token só de leitura, decisão 12):
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
-   - como o usuário `serpia` lê o Azure DevOps: chave SSH ou token só de leitura;
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);
    - o cliente do piloto.
 3. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.

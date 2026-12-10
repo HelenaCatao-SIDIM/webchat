@@ -21,7 +21,13 @@ Ensaiado em 10/12/2026 numa máquina Linux sem systemd: os `bin/deploy`, os mode
 - Dois segredos novos, gerados uma vez (`openssl rand -hex 32`):
   - o **segredo do passe**: vai no `.env.local` do webchat (`Passe__Segredo`) e no SINC (`WEBCHAT_PASSE_SECRET`);
   - a **credencial do webchat**: vai no `.env.local` do webchat (`Ias__serp__Credencial`) e no do SERPIA (`Webchat__Credencial`).
-- A chave da OpenAI do SERPIA e o acesso de leitura ao repositório do SERP no Azure DevOps.
+- A chave da OpenAI do SERPIA.
+- Um token pessoal do Azure DevOps só de leitura, para o SERPIA ler o código do SERP. No Azure DevOps, em User settings > Personal access tokens, confira:
+  - a organização é a do SERP;
+  - o escopo é só Code: Read;
+  - a data de validade está anotada: quando vencer, o código do SERP para de atualizar.
+
+  O valor do token só aparece quando ele é criado: sem ele guardado, gere outro.
 
 Os comandos abaixo rodam como um usuário com `sudo`, numa cópia destes arquivos (por exemplo, depois do passo 3, em `/var/www/webchat/deploy` e `/var/www/serpia/deploy`).
 
@@ -103,9 +109,20 @@ Troque cada `TROQUE` (por exemplo, com `sudo -u webchat nano /var/www/webchat/.e
 - SERPIA:
   - a chave da OpenAI e a mesma credencial do webchat;
   - os preços do modelo (por milhão de tokens, da tabela do provedor; com zero, o custo aparece zerado na administração);
-  - o repositório e o ramo do SERP, de um destes jeitos:
-    - chave SSH do usuário `serpia` cadastrada no Azure DevOps (se ele recusar a `ed25519`, crie uma RSA): `SERP_REPOSITORIO='git@ssh.dev.azure.com:v3/<organização>/<projeto>/<repositório>'`. Aceite a impressão digital uma vez, com `sudo -iu serpia ssh -T git@ssh.dev.azure.com`;
-    - token pessoal só de leitura (Code: Read) na URL `https`. O token fica também no `.git/config` da cópia, que só o `serpia` lê.
+  - o ramo do SERP (`SERP_BRANCH`);
+  - o repositório (`SERP_REPOSITORIO`), com a URL `https` **sem usuário nem token**: `https://dev.azure.com/<organização>/<projeto>/_git/<repositório>`. O botão Clone do Azure mostra `https://<organização>@dev.azure.com/...`: tire o `<organização>@`, senão o git não acha o token.
+
+O token não vai no `.env.local`: fica no arquivo de credenciais do git do usuário `serpia`. Assim ele não aparece no log, na lista de processos nem no `.git/config` da cópia. O comando pede o token sem mostrar na tela e sem ir para o histórico:
+
+```bash
+sudo -iu serpia bash -c 'umask 077; read -rsp "Token do Azure DevOps: " T; echo; printf "https://pat:%s@dev.azure.com\n" "$T" > ~/.git-credentials'
+```
+
+```bash
+sudo -iu serpia git config --global credential.helper store
+```
+
+Trocar o token (quando vencer): rode os dois comandos de novo com o token novo.
 
 ## 6. Serviços, permissões de reinício e nginx
 
@@ -161,7 +178,7 @@ sudo systemctl start serpia-projeto
 journalctl -u serpia-projeto -n 20
 ```
 
-A última linha diz "Projeto sincronizado em /var/lib/serpia/projeto (commit …)". Depois:
+A última linha diz "Projeto sincronizado em /var/lib/serpia/projeto (commit …)". "Authentication failed" ou "could not read Password": confira o token (passo 5) e a URL sem o `<organização>@`. Depois:
 
 ```bash
 sudo systemctl enable --now serpia-projeto.timer

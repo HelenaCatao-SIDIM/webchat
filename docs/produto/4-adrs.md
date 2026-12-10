@@ -372,3 +372,5 @@ Fora do MVP / Não decidido aqui: o ramo do SERP e o tipo de acesso ao Azure Dev
 
 Seções da Especificação afetadas: nenhuma.
 Lacunas geradas: nenhuma.
+
+Nota de 10/12/2026: a Helena decidiu o acesso ao Azure DevOps por um token pessoal só de leitura (Code: Read). O token fica no arquivo de credenciais do git do usuário `serpia` (`/var/www/serpia/.git-credentials`, modo 600). `SERP_REPOSITORIO` leva só a URL `https`, sem usuário nem token, para o token não ir ao log do `serpia-projeto`, à lista de processos nem ao `.git/config` da cópia. O token vence: trocar é refazer o arquivo (`deploy/README.md`, passo 5). Continuam em aberto o ramo do SERP e os preços do modelo.
