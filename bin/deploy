@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Publica o webchat no servidor do SINC (ADR-010). Rode como o usuário webchat:
+#   sudo -iu webchat /var/www/webchat/bin/deploy
+# Quando o SINC também mudou, publique o SINC antes (ele aplica as permissões do webchat na plataforma).
+# A publicação nova é conferida (--preparar) antes de trocar a que está no ar: se algo falhar, o serviço
+# continua com a versão anterior.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# O pull vem primeiro e o resto roda na versão do script que acabou de chegar (como no bin/deploy do SINC).
+RAMO="${WEBCHAT_DEPLOY_RAMO:-main}"
+if [ -z "${WEBCHAT_DEPLOY_JA_ATUALIZADO:-}" ]; then
+  echo "==> git pull ($RAMO)"
+  git pull --ff-only origin "$RAMO"
+  export WEBCHAT_DEPLOY_JA_ATUALIZADO=1
+  exec "$PWD/bin/deploy" "$@"
+fi
+
+export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+SAUDE_URL="${WEBCHAT_SAUDE_URL:-http://127.0.0.1:3200/api/v1/saude}"
+SERVICO="${WEBCHAT_SERVICO:-webchat-web}"
+
+if [ ! -f .env.local ]; then
+  echo "Falta $PWD/.env.local (modelo em deploy/webchat.env.exemplo)." >&2
+  exit 1
+fi
+if [ "$(stat -c %a .env.local)" != "600" ]; then
+  echo "O .env.local tem segredos: deixe só o dono ler (chmod 600 .env.local)." >&2
+  exit 1
+fi
+
+echo "==> dotnet publish"
+rm -rf publicado.novo
+# Sem servidores de compilação: no servidor do SINC eles ficavam uns 10 minutos ocupando memória depois do deploy.
+dotnet publish src/Webchat.Api/Webchat.Api.csproj -c Release -o publicado.novo --nologo --disable-build-servers
+
+echo "==> preparar: configuração, plataforma, migrações e catálogo"
+(
+  set -a
+  . ./.env.local
+  set +a
+  cd publicado.novo
+  ASPNETCORE_ENVIRONMENT=Production dotnet Webchat.Api.dll --preparar
+)
+
+echo "==> trocando a publicação"
+rm -rf publicado.anterior
+if [ -d publicado ]; then mv publicado publicado.anterior; fi
+mv publicado.novo publicado
+
+echo "==> reiniciando $SERVICO"
+sudo systemctl restart "$SERVICO"
+
+echo "==> saúde"
+saude=""
+for _ in $(seq 1 30); do
+  if saude=$(curl -fsS --max-time 5 "$SAUDE_URL" 2>/dev/null); then break; fi
+  saude=""
+  sleep 1
+done
+echo "$saude"
+if [[ "$saude" != *'"status":"ok"'* || "$saude" != *'"plataforma":"ok"'* ]]; then
+  echo "O webchat não respondeu ok. Veja journalctl -u $SERVICO -n 100; para voltar à versão anterior: bin/voltar" >&2
+  exit 1
+fi
+
+echo "==> só na própria máquina (o nginx é a porta de fora)"
+PORTA="${SAUDE_URL#*://*:}"; PORTA="${PORTA%%/*}"
+if ss -ltnH "( sport = :$PORTA )" | awk '{print $4}' | grep -qvE '^127\.0\.0\.1:'; then
+  ss -ltn "( sport = :$PORTA )" >&2
+  echo "O webchat está escutando fora de 127.0.0.1. Confira o Urls do webchat-web.service." >&2
+  exit 1
+fi
+echo "==> deploy finalizado"

@@ -49,6 +49,11 @@ NOVO
 - Busca pelo protocolo do resumo enviado ao suporte, como a pessoa digitar (`CH-000123`, `ch-123` ou `123`), que abre a conversa. (RN-AD-03, ADR-011)
 - Detalhe da conversa, só leitura: as mensagens e, em cada resposta do Sidinho, o caminho da IA (classificação, confiança, motivo do encaminhamento, passos, evidências, tempo, tokens e custo) e a avaliação da pessoa; perguntas sem resposta com o motivo da falha. (RN-AD-05, RN-AD-07)
 - A permissão `webchat.conversas` aparece no SINC Admin, em Papéis, no grupo "Webchat (Sidinho)": o webchat grava o próprio catálogo de permissões na plataforma ao subir. (RN-AD-02, ADR-003; no SINC, ADR-041)
+- Implantação preparada (M6), ainda não feita no servidor:
+  - o `bin/deploy` do webchat compila, confere a configuração e a plataforma, aplica as migrações e grava o catálogo antes de a publicação nova entrar no ar. Se algo faltar, ele diz o quê e o serviço continua com a versão anterior;
+  - o `bin/voltar` volta à publicação anterior;
+  - os modelos do serviço, do nginx e dos segredos ficam em `deploy/`, com o passo a passo da primeira implantação. (ADR-010)
+- O SERPIA de produção fica no servidor do SINC e atende só o webchat: só na própria máquina, com o painel da equipe desligado e o código do SERP atualizado todo dia. (ADR-012)
 
 ALTERADO
 - Especificação v1.1: esclarecimentos de RN-CV-02, RN-CV-08 a RN-CV-11 e RN-IA-02 encontrados na construção do M1, sem mudar o que foi decidido.

@@ -5,13 +5,13 @@ Webchat da SIDIM: o serviço do Sidinho, o chat com IA dentro dos ERPs. A docume
 ## Estrutura
 
 - `src/Webchat.Api/` — serviço .NET 8 (ASP.NET Core), um projeto só:
-  - `Passe/` conferência do passe do chat; `Conversas/` regras e rotas da janela (`/api/v1/conversa`); `Trabalho/` trabalhador da IA e encerramento por inatividade; `Ia/` contrato com as IAs, cliente HTTP, IA simulada e catálogo; `Dados/` contexto do EF, entidades e `Migracoes/`; `Configuracao/` opções; `Dominio/` valores gravados no banco; `Seguranca/` cabeçalhos; `Saude/` `GET /api/v1/saude`.
+  - `Passe/` conferência do passe do chat; `Conversas/` regras e rotas da janela (`/api/v1/conversa`); `Trabalho/` trabalhador da IA e encerramento por inatividade; `Ia/` contrato com as IAs, cliente HTTP, IA simulada e catálogo; `Dados/` contexto do EF, entidades e `Migracoes/`; `Configuracao/` opções; `Dominio/` valores gravados no banco; `Seguranca/` cabeçalhos; `Saude/` `GET /api/v1/saude`; `Implantacao/` o `--preparar` do `bin/deploy`.
   - `wwwroot/janela/` — a janela do cliente (HTML, CSS e JavaScript simples).
   - `HostDeTeste/` — página que faz o papel do ERP com o `sinc.js`, em `/dev/host`, só em desenvolvimento; não é publicada.
   - `Plataforma/` contexto só de leitura do banco `plataforma` do SINC, login e permissões, nomes e o catálogo `webchat.*`; `Administracao/` login, cookie, lista, indicadores e detalhe, com as Razor Pages em `Administracao/Paginas/` e o estilo em `wwwroot/admin/`.
 - `tests/Webchat.Tests/` — xUnit com o serviço inteiro em memória (WebApplicationFactory) sobre um PostgreSQL de verdade, com a IA simulada ou um SERPIA falso num servidor HTTP local (`Infra/SerpiaFalsa.cs`). A plataforma dos testes (`Infra/PlataformaDeTeste.cs`) é criada de `Plataforma/estrutura.sql` e acessada com só as permissões de `Plataforma/permissoes-do-webchat.sql`, cópias do SINC. `tests/janela/` — testes do texto da janela (Node).
 - `tools/SerpiaSimulada/` — SERPIA simulado para desenvolvimento: o `POST /api/chat` do SERPIA, com a credencial do webchat, respondido pela IA simulada. Nunca é publicado.
-- `deploy/` — modelos de serviço (systemd), nginx e `bin/deploy` (M6).
+- `deploy/` — modelos do serviço (systemd), do nginx, do sudoers e do `.env.local` de produção, com o passo a passo da implantação (`deploy/README.md`, ADR-010 e ADR-012). `bin/deploy` e `bin/voltar` — publicação no servidor, rodados como o usuário `webchat`.
 - `docs/produto/` — documentação do produto (8 documentos). `docs/origem/` — material de origem, só leitura.
 - `_build_plan/` — prompts dos milestones e os registros de cada entrega (ver abaixo).
 
@@ -24,6 +24,7 @@ Webchat da SIDIM: o serviço do Sidinho, o chat com IA dentro dos ERPs. A docume
 - Rodar: `dotnet run --project src/Webchat.Api` e abrir `http://localhost:5090/dev/host`
 - SERPIA simulado: `dotnet run --project tools/SerpiaSimulada` (`http://localhost:5080`) e, no `appsettings.Local.json` do webchat, `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a `Credencial` de `tools/SerpiaSimulada/appsettings.json`. O SERPIA de verdade usa o mesmo endereço e roda com `OPENAI_API_KEY`, `Projeto__Raiz` (uma cópia do SERP) e `Webchat__Credencial` (a mesma credencial).
 - Nova migração: `dotnet tool restore` uma vez, depois `dotnet tool run dotnet-ef migrations add <Nome> --project src/Webchat.Api --output-dir Dados/Migracoes --context WebchatDbContext` (o `--context` é obrigatório: há também o contexto da plataforma, que nunca tem migrações)
+- Preparar uma publicação (o `bin/deploy` faz isso): `dotnet Webchat.Api.dll --preparar`, na pasta publicada, com os segredos no ambiente. Confere a configuração e a plataforma, migra e grava o catálogo, sem subir o serviço; termina com 0 ou com 1 e o motivo.
 - Segredos locais em `src/Webchat.Api/appsettings.Local.json` (fora do Git) ou variáveis de ambiente (`Passe__Segredo`, `Ias__serp__Credencial`, `ConnectionStrings__Plataforma`).
 
 ## Regras de construção
@@ -63,6 +64,12 @@ Janela e bolinha
 - A janela usa só recursos do Safari anterior à 16.4 e não usa cookie.
 - A consulta curta só roda com a janela aberta, visível e com pergunta pendente.
 - Mudança no `sinc.js` é no repositório do SINC, com as regras e a documentação de lá.
+
+Implantação
+- Configuração nova que produção exige: padrão no `appsettings.json` ou no `appsettings.Production.json`; segredo, uma linha em `deploy/webchat.env.exemplo` e no passo a passo.
+- Os arquivos de `deploy/` são modelos: o servidor é a fonte. Mudou um deles: diga no Changelog e no passo a passo que precisa copiar de novo.
+- O `bin/deploy` não pode deixar o serviço sem versão no ar: o que pode falhar (compilar, `--preparar`) vem antes da troca da publicação.
+- O webchat e o SERPIA escutam só em `127.0.0.1`; a porta de fora é o nginx.
 
 Textos
 - Português do Brasil, claro; botões com verbo; erros que dizem o que fazer; sem "com sucesso" e sem exclamação. Siga as diretrizes de comunicação do Sidinho (Especificação RN-IA-06).

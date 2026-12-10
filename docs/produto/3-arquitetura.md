@@ -30,7 +30,7 @@ flowchart LR
   WEB --- PG
 ```
 
-O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
+O SERPIA roda no mesmo servidor, só em `127.0.0.1:3300` e sem o painel da equipe (ADR-012). Se um dia for para outro servidor, o webchat só muda o endereço.
 
 ## Stack
 
@@ -46,7 +46,7 @@ O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
 | Trabalho em segundo plano | Trabalhador do próprio serviço, fila no banco | ADR-006 |
 | IA | Uma por sistema, contrato único; SERP → SERPIA | ADR-007 |
 | Testes | xUnit, IA simulada | ADR-002 |
-| Servidor | Linux, systemd (`webchat-web`, `127.0.0.1:3200`), nginx, Let's Encrypt | ADR-010 |
+| Servidor | Linux, systemd (`webchat-web`, `127.0.0.1:3200`; SERPIA em `serpia-web`, `127.0.0.1:3300`), nginx, Let's Encrypt; `bin/deploy` e `bin/voltar`; modelos em `deploy/` | ADR-010, ADR-012 |
 
 ## Módulos e fronteiras
 
@@ -61,6 +61,7 @@ O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
 | Administração | `Administracao/` (páginas em `Administracao/Paginas/`, estilo em `wwwroot/admin/`) | Login, cookie e conferência a cada página (`ConfiguracaoDaAdministracao`), limite de tentativas, lista com filtros e indicadores e detalhe com o caminho da IA (`ConsultaDeConversas`, `CaminhoDaIa`), textos da tela (`Exibicao`) (capítulo 7) | Editar ou apagar conversas (RN-AD-07) |
 | Janela | `wwwroot/janela/` | Interface do cliente (capítulo 5) | Guardar o passe fora da memória |
 | Página de teste | `HostDeTeste/` | Faz o papel do ERP com o `sinc.js`, só em desenvolvimento | Ser publicada |
+| Implantação | `Implantacao/` | `--preparar` (`PreparacaoDaPublicacao`), rodado pelo `bin/deploy` com a publicação nova antes de ela entrar no ar. Confere a configuração e a plataforma (as tabelas e colunas que o contexto da plataforma lê, e a inclusão e alteração do catálogo em `permissions`). Aplica as migrações e grava o catálogo. Termina com código 0, ou 1 dizendo o que falta | Subir o serviço; criar ou alterar a plataforma |
 
 Construído fora deste repositório:
 - **SINC**: liberação por sistema e cliente e posição da bolinha no Admin; o Sidinho liberado na resposta de uma consulta que o painel já faz ao abrir; rota que emite o passe; bolinha, X, balão do erro e quadro no `sinc.js` (com `allow="clipboard-write"`, para o "Copiar resumo", ADR-011); segredo do passe; migração da plataforma aceitando o produto `webchat`; `PermissoesDoWebchatNaPlataforma`. Cada entrega atualiza a documentação do SINC.
@@ -68,7 +69,7 @@ Construído fora deste repositório:
 
 ## Persistência e dados
 
-- Banco `webchat_production`: conversas, mensagens e eventos (Especificação 3, ADR-009). Migrações do EF em `src/Webchat.Api/Dados/Migracoes/`, aditivas em produção; backup antes de migração arriscada, como no SINC. Nomes de tabela e coluna em `snake_case`.
+- Banco `webchat_production`: conversas, mensagens e eventos (Especificação 3, ADR-009). Migrações do EF em `src/Webchat.Api/Dados/Migracoes/`, aditivas em produção; backup antes de migração arriscada, como no SINC. Em produção, quem aplica é o `bin/deploy` (`--preparar`), antes de a publicação nova entrar no ar; o serviço não migra ao subir. Nomes de tabela e coluna em `snake_case`.
 - Eventos só recebem inclusões: um gatilho no banco (`eventos_so_inclusao`) recusa UPDATE, DELETE e TRUNCATE. Índices de eventos por conversa e por tipo e horário.
 - O banco garante as regras de contagem: uma conversa aberta por pessoa, sistema e cliente (índice único parcial `situacao = 'aberta'`); uma pergunta pendente por conversa (índice único parcial); chave de envio única por conversa. Valores fixos (situação, origem, tipo, remetente, avaliação, autor) têm `CHECK`, já com os da fase 2.
 - Protocolo: sequência `conversas_protocolo_seq`, no formato `CH-000001`.
@@ -112,6 +113,7 @@ Construído fora deste repositório:
 - Rota `GET /api/v1/saude` com a situação do banco, da plataforma (`ok`, `falha` ou `sem_configuracao`) e das IAs, sem dados de conversa. O `status` geral segue só o banco do webchat: a conversa funciona sem a plataforma.
 - Administração no log: login aceito (só o id do usuário), recusado (sem o e-mail) e plataforma fora do ar (só o tipo do erro). Gravar o catálogo ao subir registra quantas permissões gravou ou o erro.
 - Métricas do piloto vêm dos eventos, na administração (RN-AD-04).
+- A preparação da publicação (`--preparar`) escreve no console o que conferiu, quantas migrações aplicou (e quais) e quantas permissões gravou. Numa falha, escreve o que falta na plataforma ou o tipo e a mensagem do erro, sem a senha da conexão.
 
 ## Arquivos e API
 
@@ -168,7 +170,7 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 
 ### Configuração
 
-`appsettings.json` com os padrões; segredos por variável de ambiente (`Secao__Chave`) ou `appsettings.Local.json` (fora do Git).
+`appsettings.json` com os padrões. `appsettings.Production.json` com a IA do SERP em produção: `Simulada` falso, `NomeDoSistema` SERP, `Endereco` `http://127.0.0.1:3300/api/chat` (ADR-012), `TempoLimiteSegundos` 200. Segredos por variável de ambiente (`Secao__Chave`; em produção, no `.env.local` do `webchat-web`, modelo em `deploy/webchat.env.exemplo`) ou `appsettings.Local.json` (fora do Git).
 
 | Chave | Padrão | Para quê |
 |---|---|---|
@@ -197,10 +199,21 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 
 ## Implantação e ambientes
 
-- Produção no servidor do SINC, no modelo do ReportS (ADR-010): usuário `webchat`, `/var/www/webchat`, serviço `webchat-web` em `127.0.0.1:3200`, nginx em `webchat.sidim.com.br`, Let's Encrypt, banco `webchat_production`.
+- Produção no servidor do SINC, no modelo do ReportS (ADR-010): usuário `webchat`, `/var/www/webchat`, serviço `webchat-web` em `127.0.0.1:3200`, nginx em `webchat.sidim.com.br`, Let's Encrypt, banco `webchat_production`. O SERPIA, no mesmo servidor (ADR-012): usuário `serpia`, `/var/www/serpia`, serviço `serpia-web` em `127.0.0.1:3300`, sem nginx e com o painel desligado; código do SERP em `/var/lib/serpia/projeto`, atualizado todo dia pelo `serpia-projeto.timer`. Passo a passo da primeira implantação: `deploy/README.md`.
+- Modelos em `deploy/`: `webchat-web.service` (systemd; o endereço vai em `Urls`, porque um `Urls` do appsettings passaria por cima de `ASPNETCORE_URLS`), `nginx/webchat.sidim.com.br.conf` (antes do certbot; corpo até 64 KB; sem `X-Frame-Options`, que o webchat já põe onde precisa), `sudoers/webchat-deploy` (o `webchat` só reinicia o próprio serviço) e `webchat.env.exemplo` (os segredos do `.env.local`, modo 600). Os do SERPIA ficam no `deploy/` do repositório dele.
+- `bin/deploy`, rodado como `webchat`, faz nesta ordem:
+  1. `git pull --ff-only` da `main` (`WEBCHAT_DEPLOY_RAMO` troca o ramo) e continua com o script que chegou;
+  2. confere o `.env.local` (existe e tem modo 600);
+  3. `dotnet publish` em `publicado.novo/`, sem servidores de compilação;
+  4. `--preparar` na publicação nova, com o `.env.local` e `ASPNETCORE_ENVIRONMENT=Production`; se falhar, para ali e o serviço não muda;
+  5. troca `publicado/` por `publicado.novo/`, guardando a anterior em `publicado.anterior/`;
+  6. reinicia o `webchat-web`;
+  7. espera a saúde com banco e plataforma `ok`;
+  8. confere que o serviço escuta só em `127.0.0.1`.
+  O `bin/voltar` põe a anterior de volta e reinicia; as migrações não voltam (são aditivas).
 - Desenvolvimento: `dotnet run --project src/Webchat.Api` (`http://localhost:5090`), PostgreSQL local com os bancos `webchat_development` e, a partir do M4, `plataforma_development` (criado pelas migrações do SINC; o webchat entra com o usuário `webchat`, depois de `WEBCHAT_DATABASE_USER=webchat bin/rails plataforma:permissoes_webchat` no SINC; usuários e papéis de teste no SINC Admin), IA simulada, SERPIA simulado ou SERPIA local. O SERPIA local roda com `OPENAI_API_KEY`, `Projeto__Raiz` (uma cópia do SERP) e `Webchat__Credencial` (a mesma do webchat), na porta 5080. O SERPIA simulado (`dotnet run --project tools/SerpiaSimulada`, `http://localhost:5080`) tem o mesmo `POST /api/chat` do SERPIA, exige a credencial do webchat e responde com a IA simulada, imitando pedido de atendente e xingamento; para usá-lo, o `appsettings.Local.json` do webchat leva `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a mesma `Credencial` do `tools/SerpiaSimulada/appsettings.json`. A página de teste `http://localhost:5090/dev/host` faz o papel do ERP com o `sinc.js`: escolhe pessoa, cliente, sistema, tipo de passe e tema; a IA simulada aceita comandos na pergunta (`[lenta:N]`, `[erro]`, `[falha-uma-vez]`, `[pessoa]` (orientação com o motivo `certificado_digital`), `[pessoa-sem-texto]` (pedido de atendente), `[motivo:<motivo>]` (encaminhamento sem texto com o motivo dado, por exemplo `[motivo:xingamento]`), `[vazia]`, `[invalida]`, `[link]`).
 - Testes: `dotnet test` cria um banco `webchat_test_<id>` pelas migrações e o apaga no fim (servidor em `WEBCHAT_TEST_DB`; padrão, o PostgreSQL local). Os testes da administração criam também um banco `plataforma_test_<id>`, com a estrutura de `tests/Webchat.Tests/Plataforma/estrutura.sql` (cópia do que as migrações do SINC criam), e um papel de banco com só as permissões de `permissoes-do-webchat.sql` (cópia de `PermissoesDoWebchatNaPlataforma`); por isso o usuário `webchat` do PostgreSQL local precisa de CREATEDB e CREATEROLE. Mudou a plataforma ou as permissões no SINC naquilo que o webchat usa: atualize as duas cópias. Nenhum teste chama uma IA de verdade: o cliente HTTP é testado contra um SERPIA falso, num servidor HTTP da própria máquina (`SerpiaFalsa`). Os testes do texto da janela rodam com `node --test tests/janela/*.test.mjs`.
-- Ordem de publicação quando os dois mudam: SINC primeiro (permissões na plataforma), depois o webchat.
+- Ordem de publicação quando mais de um muda: SINC primeiro (permissões na plataforma), depois o SERPIA, depois o webchat.
 
 ## Status dos tópicos
 
@@ -215,6 +228,6 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 | Contrato com as IAs | Decidido | ADR-007 |
 | Abertura no erro | Decidido; regras do SERP a definir | ADR-008, QA-002 |
 | Modelo de dados | Decidido | ADR-009 |
-| Implantação | Decidido para o webchat; SERPIA a definir | ADR-010, QA-001 |
+| Implantação | Decidido; preparado no M6 (falta implantar no servidor) | ADR-010, ADR-012 |
 | Privacidade e LGPD | Fora do piloto | QA-005 |
 | Atendimento humano em tempo real | Fase 2 | QA-006 |

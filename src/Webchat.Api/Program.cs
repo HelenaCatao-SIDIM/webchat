@@ -6,6 +6,7 @@ using Webchat.Configuracao;
 using Webchat.Conversas;
 using Webchat.Dados;
 using Webchat.HostDeTeste;
+using Webchat.Implantacao;
 using Webchat.Ia;
 using Webchat.Passe;
 using Webchat.Saude;
@@ -72,6 +73,15 @@ servicos.AddAdministracao(builder.Environment);
 
 var app = builder.Build();
 
+// bin/deploy (ADR-010): confere, migra e grava o catálogo com a publicação nova, sem subir o serviço.
+if (args.Contains(PreparacaoDaPublicacao.Argumento))
+{
+    var codigo = await PreparacaoDaPublicacao.RodarAsync(app.Services);
+    // O log do console sai por outra thread: sem isto, o processo terminava antes de escrever o motivo da falha.
+    await app.DisposeAsync();
+    return codigo;
+}
+
 if (app.Configuration.GetValue<bool>("Banco:MigrarAoIniciar"))
 {
     await using var escopo = app.Services.CreateAsyncScope();
@@ -99,6 +109,7 @@ app.MapRotaDeSaude();
 app.MapAdministracao();
 
 app.Run();
+return 0;
 
 /// <summary>Visível para os testes (WebApplicationFactory).</summary>
 public partial class Program;

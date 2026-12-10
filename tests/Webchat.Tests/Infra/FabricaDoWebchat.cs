@@ -51,7 +51,9 @@ public sealed class FabricaDoWebchat(
                 ["Logging:LogLevel:Microsoft.AspNetCore"] = "Debug",
                 ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Debug",
             };
-            foreach (var (chave, valor) in ajustes ?? []) valores[chave] = valor;
+            // null tira o valor dos testes: vale o dos appsettings (por exemplo, o appsettings.Production.json).
+            foreach (var (chave, valor) in ajustes ?? [])
+                if (valor is null) valores.Remove(chave); else valores[chave] = valor;
             configuracao.AddInMemoryCollection(valores);
         });
         builder.ConfigureLogging(log => log.ClearProviders().AddProvider(new LogEmMemoria(Log)));

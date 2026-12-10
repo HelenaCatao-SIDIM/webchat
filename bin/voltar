@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Volta para a publicação anterior (a que o último bin/deploy tirou do ar). Rode como o usuário webchat:
+#   sudo -iu webchat /var/www/webchat/bin/voltar
+# As migrações não voltam: são aditivas, e a versão anterior funciona com o banco novo (AGENTS.md).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+SERVICO="${WEBCHAT_SERVICO:-webchat-web}"
+
+if [ ! -d publicado.anterior ]; then
+  echo "Não há publicação anterior em $PWD/publicado.anterior." >&2
+  exit 1
+fi
+
+rm -rf publicado.desfeito
+mv publicado publicado.desfeito
+mv publicado.anterior publicado
+sudo systemctl restart "$SERVICO"
+echo "==> voltou para a publicação anterior; a que saiu ficou em publicado.desfeito"

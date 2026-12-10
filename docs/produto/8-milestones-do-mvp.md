@@ -13,7 +13,7 @@ Prompts para o agente de código: `_build_plan/milestones/<N>-<slug>/prompt.md`.
 | M3 | Bolinha no SINC | Liberação no SINC Admin e bolinha com X no ERP abrindo a janela | sinc, webchat | M1 | nenhum | Entregue |
 | M4 | Administração | Login da plataforma, lista de conversas e o caminho da IA | sinc, webchat | M1 | nenhum | Entregue |
 | M5 | Abre no erro | A bolinha oferece explicar o erro da tela do SERP | sinc, webchat | M3 | QA-002 | Bloqueado |
-| M6 | Implantação e piloto | No servidor, ligado para um cliente do SERP | webchat, sinc, serpia | M2, M3, M4, M5 | QA-001 | Bloqueado |
+| M6 | Implantação e piloto | No servidor, ligado para um cliente do SERP | webchat, sinc, serpia | M2, M3, M4, M5 | nenhum (QA-001 decidida) | Em construção |
 
 M2, M3 e M4 dependem só do M1 e podem ser feitos em qualquer ordem; a ordem da tabela é a recomendada.
 
@@ -161,11 +161,11 @@ Entrega: em produção, com um cliente do SERP liberado no SINC Admin, a bolinha
 
 Capacidades (aba 7): 6. Implantação no servidor (MVP).
 
-Decisões técnicas: ADR-010.
+Decisões técnicas: ADR-010, ADR-012.
 
 Pré-requisitos (fora do código): DNS de `webchat.sidim.com.br`; .NET 8 no servidor; usuário de banco `webchat` criado à mão; segredo do passe no SINC e no webchat; credencial do webchat para o SERPIA; chave do modelo no SERPIA; acesso do servidor do SERPIA ao código do SERP.
 
-Bloqueios: QA-001 (onde roda o SERPIA).
+Bloqueios: nenhum. QA-001 decidida em 10/12/2026 (ADR-012).
 
 Pronto quando:
 - `webchat-web` sobe pelo systemd como `webchat`, em `127.0.0.1:3200`, atrás do nginx, com certificado válido.
@@ -173,6 +173,8 @@ Pronto quando:
 - O backup noturno inclui `webchat_production`.
 - O SERPIA responde só ao webchat.
 - Com a chave geral ligada e um cliente liberado: a bolinha aparece no SERP desse cliente, a conversa funciona e aparece na administração; outro cliente não vê a bolinha.
+
+Status: Em construção. Em 10/12/2026 ficou pronta a implantação, nos repositórios `webchat` e `serpia`: `bin/deploy`, `bin/voltar`, os modelos em `deploy/` e o passo a passo em `deploy/README.md` do webchat. Ela foi ensaiada numa máquina sem systemd. Falta a Helena (ou a equipe) rodar o passo a passo no servidor e ligar o piloto. O M5 não foi construído (QA-002): o piloto começa sem a abertura no erro. Registro: `_build_plan/milestones/6-implantacao-e-piloto/milestone-log.md`.
 
 ## Histórico do plano
 
@@ -182,3 +184,4 @@ Pronto quando:
 | 09/12/2026 | Depois do M2: textos revisados e resumo para o suporte com o WhatsApp (ADR-011). O M3 ganha `allow="clipboard-write"` no quadro do `sinc.js`; o M4, a busca pelo protocolo. |
 | 09/12/2026 | M3 entregue. Dos critérios do M3, a conversa na administração fica para o M4 e a bolinha no SERP de um cliente, para o M6. |
 | 10/12/2026 | M4 entregue. O M6 ganha: `ConnectionStrings__Plataforma` no ambiente do `webchat-web` (o serviço não sobe sem ela em produção) e a conferência da estrutura da plataforma no `bin/deploy` do webchat (ADR-003). |
+| 10/12/2026 | QA-001 decidida (ADR-012): SERPIA no servidor do SINC. M6 começado antes do M5, a pedido da Helena: o piloto começa sem a abertura no erro. |

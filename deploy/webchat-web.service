@@ -1,0 +1,30 @@
+# /etc/systemd/system/webchat-web.service — o webchat do Sidinho no servidor do SINC (ADR-010).
+# Só em 127.0.0.1:3200, atrás do nginx (deploy/nginx/). Segredos em /var/www/webchat/.env.local
+# (modelo em deploy/webchat.env.exemplo). Publicado pelo bin/deploy, como o usuário webchat.
+[Unit]
+Description=Webchat do Sidinho (webchat-web)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=webchat
+Group=webchat
+WorkingDirectory=/var/www/webchat/publicado
+EnvironmentFile=/var/www/webchat/.env.local
+Environment=ASPNETCORE_ENVIRONMENT=Production
+# Urls, e não ASPNETCORE_URLS: um "Urls" que um dia entre no appsettings.json valeria mais que ASPNETCORE_URLS.
+Environment=Urls=http://127.0.0.1:3200
+Environment=DOTNET_NOLOGO=1
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+ExecStart=/usr/bin/dotnet /var/www/webchat/publicado/Webchat.Api.dll
+Restart=always
+RestartSec=5
+SyslogIdentifier=webchat-web
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

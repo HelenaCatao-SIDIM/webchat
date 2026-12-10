@@ -22,3 +22,7 @@ logs/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Publicação no servidor (bin/deploy)
+/publicado/
+/publicado.*/

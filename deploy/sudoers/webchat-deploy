@@ -1,0 +1,3 @@
+# /etc/sudoers.d/webchat-deploy (dono root, modo 440; confira com `visudo -c`). ADR-010:
+# o usuário webchat não tem sudo, só pode reiniciar o próprio serviço (o bin/deploy e o bin/voltar).
+webchat ALL=(root) NOPASSWD: /usr/bin/systemctl restart webchat-web

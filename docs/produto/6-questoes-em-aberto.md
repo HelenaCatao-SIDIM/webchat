@@ -6,7 +6,7 @@ O que ainda falta decidir. Quando uma questão é decidida, a decisão vai para 
 
 | ID | Questão | Tipo | Bloqueia | Vai morar em | Status |
 |---|---|---|---|---|---|
-| QA-001 | Onde roda o SERPIA em produção: no servidor do SINC (só em `127.0.0.1`) ou em outro servidor (atrás de HTTPS)? Inclui a memória que ele usa com o código do SERP carregado e o acesso do servidor ao Azure DevOps para atualizar o código do SERP. | Técnica | M6 | ADR-010 (nota ou sucessor) | Aberta |
+| QA-001 | Onde roda o SERPIA em produção: no servidor do SINC (só em `127.0.0.1`) ou em outro servidor (atrás de HTTPS)? Inclui a memória que ele usa com o código do SERP carregado e o acesso do servidor ao Azure DevOps para atualizar o código do SERP. | Técnica | M6 | ADR-012 | Decidida em 10/12/2026: no servidor do SINC, só em `127.0.0.1`, sem o painel (ADR-012) |
 | QA-002 | Como o SERP mostra os erros na tela (onde aparecem, que elemento, exemplos de texto), para o `sinc.js` reconhecer. | Produto / Técnica | M5 | Especificação 4.3 e ADR-008 (nota) | Aberta |
 | QA-003 | Textos do Sidinho. Em 09/12/2026 a Helena revisou a saudação, os encaminhamentos, a falha, o indisponível, a demora, os limites e as recusas (Especificação 5.7 e RN-CV-08). Faltam a oferta no erro e a mensagem da pessoa ao explicar (M5) e os textos do resumo para o suporte, propostos na construção. | Produto | Nada (ajustável na configuração) | Especificação 5.7 | Aberta |
 | QA-004 | Limites do piloto: tamanho da mensagem (proposta 1.000 caracteres), perguntas por hora (20), inatividade até encerrar (60 minutos), mensagens de histórico enviadas à IA (10), chamadas simultâneas à IA (2). | Produto | Nada (valores em configuração) | Especificação 5.4 e 6 | Aberta |

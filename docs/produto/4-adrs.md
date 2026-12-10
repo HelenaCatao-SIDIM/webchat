@@ -8,6 +8,7 @@ Cada decisão técnica relevante vira um ADR: contexto → alternativas → deci
 
 | ADR | Título | Status | Data | Lacunas geradas |
 |---|---|---|---|---|
+| ADR-012 | SERPIA no servidor do SINC, só na própria máquina e sem o painel | Aceito | 10/12/2026 | nenhuma |
 | ADR-011 | Encaminhamento com resumo pronto para o WhatsApp do suporte | Aceito | 09/12/2026 | nenhuma |
 | ADR-010 | Implantação no servidor do SINC, no modelo do ReportS | Aceito | 09/12/2026 | nenhuma |
 | ADR-009 | Conversa em tabelas próprias, com eventos que só se acrescentam | Aceito | 09/12/2026 | nenhuma |
@@ -339,4 +340,35 @@ Consequências:
 Fora do MVP / Não decidido aqui: pedir o telefone e mandar pela API do WhatsApp (QA-007); transferência para atendente (QA-006).
 
 Seções da Especificação afetadas: 1, 2, 3, 5.3, 5.7, 6, 7, 8.
+Lacunas geradas: nenhuma.
+
+## ADR-012 — SERPIA no servidor do SINC, só na própria máquina e sem o painel
+Status: Aceito · Data: 10/12/2026 · Complementa: ADR-010, ADR-007
+
+Contexto: o ADR-010 deixou em aberto onde o SERPIA roda em produção (QA-001). O SERPIA é um serviço .NET 8 que lê uma cópia do código do SERP (no Azure DevOps) e chama o modelo da OpenAI. Além do `POST /api/chat` do webchat, ele tem um painel da equipe (a página `/` e as rotas `/api/conversas` e `/api/projeto`) sem login. O `appsettings.json` dele escuta em `http://+:8080`, ou seja, em todos os endereços.
+
+Alternativas consideradas
+A. Outro servidor, atrás de HTTPS — mais um servidor e um certificado para manter, e a credencial e as perguntas passam pela rede. Fica para quando o servidor do SINC não aguentar.
+B. No servidor do SINC, como serviço próprio, só em `127.0.0.1`, sem nginx — escolhida pela Helena em 10/12/2026.
+
+Decisão:
+- Usuário de sistema `serpia`, sem `sudo`, com direito só de reiniciar o próprio serviço (`/etc/sudoers.d/serpia-deploy`). Código em `/var/www/serpia` (clone do repositório do SERPIA, com chave de deploy só de leitura); segredos em `/var/www/serpia/.env.local` (dono `serpia`, modo 600, fora do Git).
+- Serviço `serpia-web` (systemd) em `127.0.0.1:3300`, sem nginx e sem certificado. Só o webchat, na mesma máquina, chama o SERPIA: `Ias:serp:Endereco` é `http://127.0.0.1:3300/api/chat`, no `appsettings.Production.json` do webchat. O serviço fixa o endereço em `Urls`, porque o `appsettings.json` do SERPIA passa por cima de `ASPNETCORE_URLS`; o do webchat faz igual.
+- Painel desligado (`Painel__Habilitado=false`): só `POST /api/chat` (com a credencial do webchat, ADR-007) e `GET /api/saude` respondem. A página, os arquivos e as outras rotas respondem 404, e a gravação das conversas do painel fica desligada.
+- O código do SERP fica em `/var/lib/serpia/projeto` e é atualizado uma vez por dia, de madrugada, pelo `serpia-projeto.timer`, com o `scripts/sync-projeto.sh` do SERPIA. O SERPIA percebe a revisão nova e reindexa sem reiniciar. O repositório e o ramo ficam em `SERP_REPOSITORIO` e `SERP_BRANCH`, no `.env.local`; o usuário `serpia` lê o Azure DevOps com acesso só de leitura.
+- `bin/deploy` do SERPIA, rodado como `serpia`, publica numa pasta nova e troca com a anterior, reinicia e confere três coisas: a saúde, que o serviço escuta só em `127.0.0.1` e que o painel está fechado com o chat exigindo a credencial. `bin/voltar` volta a publicação anterior. O webchat ganhou os mesmos `bin/deploy` e `bin/voltar` (ADR-010).
+- Ordem de publicação quando todos mudam: SINC, SERPIA, webchat.
+
+Motivação: não exige servidor novo; a credencial e as perguntas não saem da máquina; o painel sem login fica fora de alcance, sem precisar construir login para ele.
+
+Consequências:
+- O SERPIA disputa memória com o SINC, o ReportS, o webchat e o PostgreSQL, com o índice do código do SERP em memória. Se faltar, um ADR sucessor leva o SERPIA para outro servidor (alternativa A); o webchat só muda o endereço (`https`) e a credencial continua.
+- O painel da equipe do SERPIA não existe em produção: os testes de pergunta continuam no SERPIA local.
+- O backup noturno não guarda nada do SERPIA, que não tem banco em produção. A configuração e os segredos ficam só no servidor, como os do webchat.
+- A cópia do código do SERP pode estar até um dia atrasada em relação ao ramo configurado.
+- O servidor precisa alcançar o provedor do modelo (`api.openai.com`) e o Azure DevOps.
+
+Fora do MVP / Não decidido aqui: o ramo do SERP e o tipo de acesso ao Azure DevOps; os preços do modelo para o custo estimado (`Agente__Preco__*`, zero até alguém preencher); acompanhamento da memória do servidor.
+
+Seções da Especificação afetadas: nenhuma.
 Lacunas geradas: nenhuma.
