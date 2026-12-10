@@ -133,6 +133,18 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
     - o teste `ConfiguracaoTests` falha se uma chave voltar a um appsettings versionado.
 
     A chave antiga continua no histórico do Git e passou por este ambiente de trabalho: precisa ser revogada no painel da OpenAI, e o servidor usa uma nova.
+14. Primeiro teste em produção (10/12/2026, Helena). "Não tô conseguindo fazer a emissão de nota" voltou direto como encaminhamento ("Não tenho informações suficientes…"), sem nenhum passo de investigação. A Helena: falta de informação não é o mesmo que estar fora do alcance; o Sidinho tem que navegar no código e perguntar o que falta, com o que o SERP tem, antes de encaminhar. Duas causas no SERPIA:
+    - nada obrigava o modelo a usar as ferramentas antes de responder;
+    - toda resposta sem confiança alta virava o texto de encaminhamento, inclusive uma pergunta ao usuário.
+
+    Correção no SERPIA (`8b74b9c`), sem mudança no webchat:
+    - a primeira rodada exige ao menos uma ferramenta, salvo mensagem só de cortesia;
+    - relato sem detalhe é investigado (a tela, as validações e as mensagens do fluxo) e volta com uma pergunta que cita as opções reais da tela, como a etapa em que para, a mensagem exata, ou se a dúvida é como fazer;
+    - a pergunta chega como resposta com texto, sem "precisa de pessoa" (campo novo `perguntaAoUsuario`, que o webchat ignora);
+    - depois de duas perguntas seguidas sem resolver, encaminha (`Agente:Escopo:PerguntasSeguidas`);
+    - o encaminhamento fica para o que está fora do alcance: etapa do suporte, correção de dado, defeito confirmado, pedido de pessoa.
+
+    Não foi testado com o modelo de verdade nem com o código do SERP: só com o modelo roteirizado dos testes. A conferência é repetir a pergunta no piloto depois de publicar o SERPIA.
 
 ## O que não foi verificado
 
@@ -153,7 +165,7 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);
    - o cliente do piloto.
-3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Juntar à `master` do SERPIA o commit que tirou a chave.
+3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Juntar à `master` do SERPIA o commit que tirou a chave (`2712626`) e o das perguntas antes do encaminhamento (`8b74b9c`, decisão 14), publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
 4. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.
 5. Conferir o "Pronto quando" (passo 10 do passo a passo) e anotar a memória do servidor com o SERPIA.
 
@@ -176,4 +188,5 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 - ADR-010: cabe uma nota datada sobre como ficou o `bin/deploy` (publicação numa pasta nova, `--preparar` antes da troca, `bin/voltar`), sem mudar a decisão.
 - QA nova, a abrir: acompanhamento da memória do servidor do SINC com o SERPIA, e o que fazer se faltar (limite no serviço, outro servidor pelo ADR-012, alternativa A).
 - QA-008 (aviso de credencial recusada) fica mais importante no piloto: uma credencial trocada de um lado só derruba o Sidinho do SERP, e hoje só se vê no detalhe da conversa ou no log.
-- Especificação: sem mudança de comportamento, sem linha nova no Controle de versão.
+- Especificação: sem linha nova no Controle de versão. A pergunta do Sidinho (decisão 14) é uma resposta com texto da IA, então cabe no RN-IA-03 e no RN-CV-06 como estão.
+- RN-CV-07, a decidir: a pergunta do Sidinho também recebe "Isso ajudou?", porque tem texto da IA. Se ela deve ficar sem avaliação, como as mensagens fixas, o webchat pode ler o `perguntaAoUsuario` que o SERPIA já manda. Isso muda o RN-CV-07 e pede uma nota datada no ADR-007.
