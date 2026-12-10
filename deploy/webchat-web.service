@@ -15,6 +15,10 @@ EnvironmentFile=/var/www/webchat/.env.local
 Environment=ASPNETCORE_ENVIRONMENT=Production
 # Urls, e não ASPNETCORE_URLS: um "Urls" que um dia entre no appsettings.json valeria mais que ASPNETCORE_URLS.
 Environment=Urls=http://127.0.0.1:3200
+# O nginx termina o https e fala com o webchat em http. Sem esta linha o webchat acha que a conexão não é segura e a
+# página de login (/entrar) dá erro 500, porque o cookie do formulário só vale em https. Passa a valer o
+# X-Forwarded-Proto/-For do nginx; é seguro porque o webchat só escuta em 127.0.0.1 (quem fala com ele é o nginx).
+Environment=ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 Environment=DOTNET_NOLOGO=1
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 ExecStart=/usr/bin/dotnet /var/www/webchat/publicado/Webchat.Api.dll

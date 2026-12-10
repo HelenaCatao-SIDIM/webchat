@@ -235,7 +235,7 @@ sudo ss -ltnp | grep -E ':(3200|3300) '
 
 Esperado: os dois só em `127.0.0.1`.
 
-- `https://webchat.sidim.com.br/conversas` leva ao login; entre com um usuário do SINC que tenha a permissão.
+- `https://webchat.sidim.com.br/conversas` leva ao login; entre com um usuário do SINC que tenha a permissão. Se a página de login der erro 500 e o log do `webchat-web` falar em "antiforgery" e "not an SSL request", o serviço está sem `Environment=ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (está em `deploy/webchat-web.service`): copie o serviço de novo, `sudo systemctl daemon-reload` e `sudo systemctl restart webchat-web`.
 - No SERP do cliente liberado, a bolinha aparece; uma pergunta recebe resposta e a conversa aparece na administração, com o caminho da IA.
 - No SERP de outro cliente, a bolinha não aparece.
 - Na manhã seguinte: `ls /var/backups/sinc/db | grep webchat_production` mostra o backup da noite.
