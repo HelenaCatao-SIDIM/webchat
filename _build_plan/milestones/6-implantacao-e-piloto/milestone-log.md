@@ -145,6 +145,15 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
     - o encaminhamento fica para o que está fora do alcance: etapa do suporte, correção de dado, defeito confirmado, pedido de pessoa.
 
     Não foi testado com o modelo de verdade nem com o código do SERP: só com o modelo roteirizado dos testes. A conferência é repetir a pergunta no piloto depois de publicar o SERPIA.
+15. Segundo teste (10/12/2026, depois do merge de HelenaCatao-SIDIM/serpia#2). A mesma pergunta voltou com uma validação de nota de produto (NCM e origem do ICMS), sem o Sidinho saber se a nota era de produto ou de serviço. A Helena: o primeiro passo é montar o contexto completo da situação (o que a pessoa está fazendo, que tipo de nota, em que momento dá erro, o que está preenchendo) e só depois procurar no código.
+
+    Correção no SERPIA (`36b57ac`), sem mudança no webchat:
+    - no primeiro relato vago (curto, sem a mensagem de erro), o Sidinho só consulta o sistema para saber as opções (tipos de nota, etapas) e responde só com perguntas, uma por linha;
+    - se a resposta do modelo trouxer causa, validação ou detalhe interno, vale um pedido fixo (`Suporte:MensagemPedirContexto`);
+    - esse pedido nunca é encaminhado;
+    - com a resposta da pessoa, ele investiga a causa, e uma regra do código só vale como causa se o contexto mostrar que ela se aplica.
+
+    Ficou para depois: mandar um print na conversa, que precisa de anexo no webchat (a Helena sugeriu para um segundo momento).
 
 ## O que não foi verificado
 
@@ -165,7 +174,7 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);
    - o cliente do piloto.
-3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Juntar à `master` do SERPIA o commit que tirou a chave (`2712626`) e o das perguntas antes do encaminhamento (`8b74b9c`, decisão 14), publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
+3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Os commits da chave (`2712626`) e das perguntas antes do encaminhamento (`8b74b9c`, decisão 14) já estão na `master` (HelenaCatao-SIDIM/serpia#2). Falta juntar o do pedido de contexto (`36b57ac`, decisão 15), publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
 4. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.
 5. Conferir o "Pronto quando" (passo 10 do passo a passo) e anotar a memória do servidor com o SERPIA.
 
@@ -189,4 +198,5 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 - QA nova, a abrir: acompanhamento da memória do servidor do SINC com o SERPIA, e o que fazer se faltar (limite no serviço, outro servidor pelo ADR-012, alternativa A).
 - QA-008 (aviso de credencial recusada) fica mais importante no piloto: uma credencial trocada de um lado só derruba o Sidinho do SERP, e hoje só se vê no detalhe da conversa ou no log.
 - Especificação: sem linha nova no Controle de versão. A pergunta do Sidinho (decisão 14) é uma resposta com texto da IA, então cabe no RN-IA-03 e no RN-CV-06 como estão.
+- Anexo de imagem (print) na conversa: pedido da Helena para um segundo momento. Muda a janela, o contrato com a IA (ADR-007) e a guarda das mensagens; precisa de QA antes de entrar.
 - RN-CV-07, a decidir: a pergunta do Sidinho também recebe "Isso ajudou?", porque tem texto da IA. Se ela deve ficar sem avaliação, como as mensagens fixas, o webchat pode ler o `perguntaAoUsuario` que o SERPIA já manda. Isso muda o RN-CV-07 e pede uma nota datada no ADR-007.
