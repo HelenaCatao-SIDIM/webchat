@@ -49,7 +49,7 @@ Verificado no ERP de demonstração do SINC (`/demo/host?sistema=serp`), com o w
 
 ## Decisões tomadas na construção
 
-Registradas no SINC (QA-053 e ADR-040 dele). Precisam de confirmação da Helena:
+Registradas no SINC (QA-053 e ADR-040 dele). Confirmadas pela Helena em 10/12/2026:
 - O cartão da pesquisa na tela espera enquanto a janela do Sidinho está aberta e, à direita, sobe para ficar acima da bolinha. Sem isso, o cartão e a pílula dele cobriam a bolinha, porque os dois ficavam no mesmo canto e na mesma altura padrão.
 - Só um tenant que o SINC já conhece (alguém dele já abriu o painel) pode ser liberado, escolhido na busca de clientes.
 - A tela do Admin usa a permissão `sinc.admin`. Não há permissão própria do Sidinho.
