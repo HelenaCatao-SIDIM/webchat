@@ -11,7 +11,7 @@ Prompts para o agente de código: `_build_plan/milestones/<N>-<slug>/prompt.md`.
 | M1 | Base do webchat | A janela conversa com uma IA simulada, numa página de teste | webchat | — | nenhum | Entregue |
 | M2 | SERPIA ligado | Respostas reais da IA do SERP, sem WhatsApp | serpia, webchat | M1 | nenhum | Entregue |
 | M3 | Bolinha no SINC | Liberação no SINC Admin e bolinha com X no ERP abrindo a janela | sinc, webchat | M1 | nenhum | Entregue |
-| M4 | Administração | Login da plataforma, lista de conversas e o caminho da IA | sinc, webchat | M1 | nenhum | Pronto para construir |
+| M4 | Administração | Login da plataforma, lista de conversas e o caminho da IA | sinc, webchat | M1 | nenhum | Entregue |
 | M5 | Abre no erro | A bolinha oferece explicar o erro da tela do SERP | sinc, webchat | M3 | QA-002 | Bloqueado |
 | M6 | Implantação e piloto | No servidor, ligado para um cliente do SERP | webchat, sinc, serpia | M2, M3, M4, M5 | QA-001 | Bloqueado |
 
@@ -130,6 +130,8 @@ Pronto quando:
 - O detalhe mostra as mensagens e, em cada resposta, classificação, confiança, motivo, passos, evidências, tempo, tokens e custo.
 - O usuário de banco do webchat não consegue gravar em `users` nem ler `sessions` (teste no banco).
 
+Status: Entregue em 10/12/2026, nos repositórios `sinc` e `webchat`. Verificado com o SINC e o webchat rodando juntos: login com um usuário do SINC, permissão retirada no SINC Admin e o webchat recusando a próxima página; no SINC, a decisão técnica ficou no ADR-041 dele e as regras na Especificação v7.2 dele. Não verificado: a administração atrás do nginx, em produção (M6). Registro: `_build_plan/milestones/4-administracao/milestone-log.md`.
+
 ## M5 — Abre no erro
 
 Entrega: no SERP (e na página de demonstração do SINC imitando o SERP), quando aparece um erro na tela, a bolinha mostra "Apareceu um erro nesta tela. Quer que eu te explique?". "Explicar" abre a janela com o erro e o Sidinho explica.
@@ -179,3 +181,4 @@ Pronto quando:
 | 09/12/2026 | Plano inicial com 6 milestones, escolhido pela Helena |
 | 09/12/2026 | Depois do M2: textos revisados e resumo para o suporte com o WhatsApp (ADR-011). O M3 ganha `allow="clipboard-write"` no quadro do `sinc.js`; o M4, a busca pelo protocolo. |
 | 09/12/2026 | M3 entregue. Dos critérios do M3, a conversa na administração fica para o M4 e a bolinha no SERP de um cliente, para o M6. |
+| 10/12/2026 | M4 entregue. O M6 ganha: `ConnectionStrings__Plataforma` no ambiente do `webchat-web` (o serviço não sobe sem ela em produção) e a conferência da estrutura da plataforma no `bin/deploy` do webchat (ADR-003). |

@@ -24,6 +24,29 @@ namespace Webchat.Dados.Migracoes
 
             modelBuilder.HasSequence("conversas_protocolo_seq");
 
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("text")
+                        .HasColumnName("friendly_name");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.HasKey("Id")
+                        .HasName("pk_data_protection_keys");
+
+                    b.ToTable("data_protection_keys", (string)null);
+                });
+
             modelBuilder.Entity("Webchat.Dados.Conversa", b =>
                 {
                     b.Property<long>("Id")
@@ -104,6 +127,9 @@ namespace Webchat.Dados.Migracoes
 
                     b.HasKey("Id")
                         .HasName("pk_conversas");
+
+                    b.HasIndex("AbertaEm")
+                        .HasDatabaseName("ix_conversas_aberta_em");
 
                     b.HasIndex("Protocolo")
                         .IsUnique()

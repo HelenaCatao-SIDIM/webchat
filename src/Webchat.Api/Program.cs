@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.Options;
+using Webchat.Administracao;
 using Webchat.Configuracao;
 using Webchat.Conversas;
 using Webchat.Dados;
@@ -67,6 +68,7 @@ servicos.AddSingleton<SinalDePerguntas>();
 servicos.AddScoped<ServicoDeConversas>();
 servicos.AddHostedService<RespondedorDePerguntas>();
 servicos.AddHostedService<EncerradorDeInativas>();
+servicos.AddAdministracao(builder.Environment);
 
 var app = builder.Build();
 
@@ -94,6 +96,7 @@ if (app.Environment.IsDevelopment()) app.MapHostDeTeste();
 
 app.MapRotasDaConversa();
 app.MapRotaDeSaude();
+app.MapAdministracao();
 
 app.Run();
 

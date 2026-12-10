@@ -1,0 +1,161 @@
+@page "/conversas"
+@model ConversasModel
+@{
+    ViewData["Title"] = "Conversas";
+    var indicadores = Model.Lista.Indicadores;
+    var filtro = Model.Filtro;
+}
+<div class="cabecalho">
+    <h1>Conversas do Sidinho</h1>
+    <form method="get" action="/conversas" class="busca" role="search">
+        <label for="protocolo" class="so-leitor">Protocolo</label>
+        <input id="protocolo" name="protocolo" type="search" placeholder="Protocolo (CH-000123)" value="@Model.Protocolo" maxlength="30">
+        <button type="submit" class="botao">Buscar</button>
+    </form>
+</div>
+
+@if (Model.ProtocoloNaoEncontrado is not null)
+{
+    <p class="aviso" role="alert">Nenhuma conversa com o protocolo @Model.ProtocoloNaoEncontrado. Confira o número no resumo e busque de novo.</p>
+    <p><a href="/conversas">Ver as conversas dos últimos @ConversasModel.DiasPadrao dias</a></p>
+}
+else
+{
+    <form method="get" action="/conversas" class="filtros">
+        <div class="campo">
+            <label for="de">De</label>
+            <input id="de" name="de" type="date" value="@filtro.De?.ToString("yyyy-MM-dd")">
+        </div>
+        <div class="campo">
+            <label for="ate">Até</label>
+            <input id="ate" name="ate" type="date" value="@filtro.Ate?.ToString("yyyy-MM-dd")">
+        </div>
+        <div class="campo">
+            <label for="sistema">Sistema</label>
+            <select id="sistema" name="sistema">
+                <option value="">Todos</option>
+                @foreach (var sistema in Model.Sistemas)
+                {
+                    <option value="@sistema" selected="@(sistema == filtro.Sistema && filtro.TenantId is null)">@Model.NomeDoSistema(sistema)</option>
+                }
+            </select>
+        </div>
+        <div class="campo">
+            <label for="cliente">Cliente</label>
+            <select id="cliente" name="cliente">
+                <option value="">Todos</option>
+                @foreach (var cliente in Model.Clientes)
+                {
+                    var valor = Model.ValorDoCliente(cliente);
+                    <option value="@valor" selected="@(valor == Model.ClienteEscolhido)">@(Model.Nomes.Cliente(cliente.Sistema, cliente.TenantId) ?? cliente.TenantId) (@Model.NomeDoSistema(cliente.Sistema), @cliente.TenantId)</option>
+                }
+            </select>
+        </div>
+        <div class="campo">
+            <label for="origem">Origem</label>
+            <select id="origem" name="origem">
+                <option value="">Todas</option>
+                <option value="@Origens.Bolinha" selected="@(filtro.Origem == Origens.Bolinha)">Bolinha</option>
+                <option value="@Origens.ErroNaTela" selected="@(filtro.Origem == Origens.ErroNaTela)">Erro na tela</option>
+            </select>
+        </div>
+        <div class="campo marcas">
+            <label><input type="checkbox" name="precisou" value="1" checked="@filtro.SoPrecisouDePessoa"> Só as que precisaram de pessoa</label>
+            <label><input type="checkbox" name="nao_ajudou" value="1" checked="@filtro.SoNaoAjudou"> Só as com resposta que não ajudou</label>
+        </div>
+        <div class="acoes">
+            <button type="submit" class="botao">Filtrar</button>
+            <a href="/conversas" class="botao botao-discreto">Limpar filtros</a>
+        </div>
+    </form>
+
+    <p class="fraco pequeno">
+        @if (filtro.De is null && filtro.Ate is null)
+        {
+            <text>Todo o período.</text>
+        }
+        else
+        {
+            <text>Período: @(filtro.De?.ToString("dd/MM/yyyy") ?? "o início") a @(filtro.Ate?.ToString("dd/MM/yyyy") ?? "hoje"), no horário de Brasília.</text>
+        }
+    </p>
+
+    <section class="indicadores" aria-label="Indicadores do período filtrado">
+        <div class="indicador"><span class="rotulo">Conversas</span><strong>@Exibicao.Numero(indicadores.Conversas)</strong></div>
+        <div class="indicador"><span class="rotulo">Abertas por erro</span><strong>@Exibicao.Numero(indicadores.AbertasPorErro)</strong></div>
+        <div class="indicador">
+            <span class="rotulo">Respostas que ajudaram</span><strong>@Exibicao.Percentual(indicadores.PercentualAjudou)</strong>
+            <span class="detalhe">@Exibicao.Numero(indicadores.RespostasQueAjudaram) de @Exibicao.Numero(indicadores.RespostasAvaliadas) avaliadas</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Precisaram de pessoa</span><strong>@Exibicao.Percentual(indicadores.PercentualPrecisouDePessoa)</strong>
+            <span class="detalhe">@Exibicao.Numero(indicadores.PrecisaramDePessoa) conversas</span>
+        </div>
+        <div class="indicador"><span class="rotulo">Tempo médio de resposta</span><strong>@Exibicao.Tempo(indicadores.TempoMedioDeRespostaMs)</strong></div>
+        <div class="indicador"><span class="rotulo">Custo estimado da IA</span><strong>@Exibicao.Custo(indicadores.CustoEstimadoUsd)</strong></div>
+    </section>
+
+    @if (Model.Lista.Linhas.Count == 0)
+    {
+        <p class="vazio">Nenhuma conversa com esses filtros.</p>
+    }
+    else
+    {
+        <div class="tabela-rolavel">
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th scope="col">Protocolo</th>
+                        <th scope="col">Data</th>
+                        <th scope="col">Sistema</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col">Pessoa</th>
+                        <th scope="col">Origem</th>
+                        <th scope="col">Situação</th>
+                        <th scope="col">Precisou de pessoa</th>
+                        <th scope="col">Avaliações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linha in Model.Lista.Linhas)
+                    {
+                        var cliente = Model.Nomes.Cliente(linha.Sistema, linha.TenantId);
+                        var pessoa = Model.Nomes.Pessoa(linha.Sistema, linha.TenantId, linha.ExternalUserId);
+                        <tr>
+                            <td><a href="/conversas/@linha.Protocolo">@linha.Protocolo</a></td>
+                            <td>@Exibicao.Data(linha.AbertaEm)</td>
+                            <td>@Model.NomeDoSistema(linha.Sistema)</td>
+                            <td>@(cliente ?? linha.TenantId)@if (cliente is not null) {<span class="id">@linha.TenantId</span>}</td>
+                            <td>@(pessoa ?? linha.ExternalUserId)@if (pessoa is not null) {<span class="id">@linha.ExternalUserId</span>}</td>
+                            <td>@Exibicao.Origem(linha.Origem)</td>
+                            <td>@Exibicao.Situacao(linha.Situacao, linha.Desfecho)</td>
+                            <td>@(linha.PrecisouDePessoa ? "Sim" : "Não")</td>
+                            <td>
+                                @if (linha.Ajudou + linha.NaoAjudou == 0)
+                                {
+                                    <span class="fraco">—</span>
+                                }
+                                else
+                                {
+                                    <span>@linha.Ajudou ajudou</span><span class="separador"> · </span><span class="@(linha.NaoAjudou > 0 ? "negativo" : "")">@linha.NaoAjudou não ajudou</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="paginas" aria-label="Páginas">
+            @if (filtro.Pagina > 1)
+            {
+                <a href="@Model.Pagina(filtro.Pagina - 1)">Mais recentes</a>
+            }
+            <span class="fraco">Página @filtro.Pagina</span>
+            @if (Model.Lista.TemMais)
+            {
+                <a href="@Model.Pagina(filtro.Pagina + 1)">Mais antigas</a>
+            }
+        </nav>
+    }
+}

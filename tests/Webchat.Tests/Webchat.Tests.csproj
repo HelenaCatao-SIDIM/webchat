@@ -26,6 +26,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Estrutura e permissões da plataforma, copiadas do SINC, para o banco descartável dos testes. -->
+    <None Include="Plataforma/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Webchat.Api\Webchat.Api.csproj" />
   </ItemGroup>
 

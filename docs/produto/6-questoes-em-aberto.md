@@ -13,6 +13,7 @@ O que ainda falta decidir. Quando uma questão é decidida, a decisão vai para 
 | QA-005 | Privacidade e LGPD antes de ampliar além do piloto: o provedor do modelo recebe as perguntas, o texto dos erros e trechos do código; por quanto tempo as conversas ficam guardadas; quem lê; avisar que o Sidinho é uma IA. Decidido em 09/12/2026 que fica fora do piloto e que o Sidinho não diz que é IA no piloto. | Produto / Jurídico | Ampliar além do piloto | Especificação 3, 5.1 e 7 | Aberta |
 | QA-006 | Fase 2, atendente humano: tela do atendente no webchat (ler, responder, anexar, assumir, encerrar), fila, horário de atendimento, o que acontece fora do horário ou sem ninguém de plantão, quem atende, e a troca da bolinha do Fortics cliente a cliente. | Produto | Nada no piloto | Especificação (capítulo novo) e ADR sucessor do ADR-006 | Aberta |
 | QA-007 | Pedir o telefone da pessoa uma vez e mandar a mensagem ao suporte pela API do WhatsApp (o Fortics da SIDIM), em vez de a pessoa enviar o resumo. Inclui onde guardar o telefone (a plataforma já tem `client_users.telefone`, sem validação de formato), quando pedir e o formato. Fora do piloto, decidido em 09/12/2026. | Produto / Técnica | Nada no piloto | Especificação 5.3 e ADR sucessor do ADR-011 | Aberta |
+| QA-008 | Avisar a equipe quando a IA recusa a credencial do webchat (HTTP 401 ou 403)? Hoje cada pergunta falha com "Tentar de novo" para a pessoa, e a falha aparece no detalhe da conversa como "A IA recusou a credencial do webchat", sem alerta. Credencial trocada de um lado só derruba o Sidinho inteiro daquele sistema. | Produto / Técnica | Nada no piloto (dá para ver no detalhe e no log) | Especificação 7 (RN-AD) e ADR-007 (nota) | Aberta |
 
 ## Lacunas da Especificação descobertas pela arquitetura
 
@@ -44,3 +45,9 @@ Nenhuma.
 - Proposta da Helena em 09/12/2026: pedir o telefone uma vez (no começo, se a pessoa abriu o chat; no encaminhamento, se foi o Sidinho), guardar por cliente e pessoa, e mandar a mensagem ao Fortics da SIDIM pela API do WhatsApp, para a equipe chamar a pessoa.
 - No mesmo dia ficou fora do piloto: ler e gravar o telefone na plataforma é outro ponto de integração com o SINC, e o link com o resumo (ADR-011) resolve sem pedir o telefone.
 - Para decidir depois: onde fica o telefone (`client_users.telefone` já existe e é preenchido pelo Admin, pelo formulário de ticket e por `POST /api/v1/client_users/telefones`, sem validação de formato), o formato (55, DDD e número), quando pedir, o consentimento (QA-005) e a API do WhatsApp usada pelo Fortics.
+
+## QA-008 — Alerta de credencial recusada pela IA
+
+- Encontrada no M2: o ADR-007 não diz o que fazer quando a IA responde 401 ou 403. O webchat grava a falha com o motivo `credencial_recusada` (evento `ia_falhou`) e a pessoa vê a falha comum, com "Tentar de novo".
+- No M4 a administração mostra o motivo no detalhe da conversa, mas não alerta: ninguém percebe até abrir uma conversa ou ler o log.
+- Para decidir: se vale um aviso no topo da administração quando houve credencial recusada nas últimas horas, um indicador de falhas por motivo, ou um aviso fora do webchat (e-mail, monitoramento pela `GET /api/v1/saude`).

@@ -1,13 +1,17 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Webchat.Dominio;
 
 namespace Webchat.Dados;
 
-public sealed class WebchatDbContext(DbContextOptions<WebchatDbContext> options) : DbContext(options)
+public sealed class WebchatDbContext(DbContextOptions<WebchatDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Conversa> Conversas => Set<Conversa>();
     public DbSet<Mensagem> Mensagens => Set<Mensagem>();
     public DbSet<Evento> Eventos => Set<Evento>();
+
+    /// <summary>Chaves do cookie da administração (Data Protection), para valerem depois de reiniciar.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,6 +46,8 @@ public sealed class WebchatDbContext(DbContextOptions<WebchatDbContext> options)
                 .HasDatabaseName("ix_conversas_uma_aberta_por_pessoa");
             e.HasIndex(c => new { c.Sistema, c.TenantId, c.ExternalUserId, c.AbertaEm });
             e.HasIndex(c => new { c.Situacao, c.UltimaMensagemEm });
+            // A lista da administração, da mais recente para a mais antiga (RN-AD-03).
+            e.HasIndex(c => c.AbertaEm);
         });
 
         modelBuilder.Entity<Mensagem>(e =>

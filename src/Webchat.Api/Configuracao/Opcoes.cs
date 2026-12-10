@@ -136,3 +136,32 @@ public sealed class JanelaOptions
     /// <summary>Valor de <c>frame-ancestors</c> da janela. Em produção, qualquer página https.</summary>
     public string QuadroPermitidoEm { get; set; } = "https:";
 }
+
+/// <summary>O banco <c>plataforma</c> do SINC (ADR-003). A conexão fica em <c>ConnectionStrings:Plataforma</c>.</summary>
+public sealed class PlataformaOptions
+{
+    public const string Secao = "Plataforma";
+
+    /// <summary>Grava o catálogo de permissões do webchat ao subir o serviço.</summary>
+    public bool RegistrarCatalogoAoIniciar { get; set; } = true;
+
+    /// <summary>De <c>ConnectionStrings:Plataforma</c>. Vazia: a janela funciona e a administração fica fora.</summary>
+    public string Conexao { get; set; } = "";
+
+    public bool Configurada => !string.IsNullOrWhiteSpace(Conexao);
+}
+
+/// <summary>A administração (capítulo 7 da Especificação).</summary>
+public sealed class AdministracaoOptions
+{
+    public const string Secao = "Administracao";
+
+    /// <summary>Sem uso por esse tempo, a sessão da administração acaba. Renovada a cada página.</summary>
+    public int HorasDeSessao { get; set; } = 12;
+
+    public int ConversasPorPagina { get; set; } = 50;
+
+    /// <summary>Tentativas erradas de login por e-mail em <see cref="MinutosDeTentativas"/> minutos; depois, espera.</summary>
+    public int TentativasDeLogin { get; set; } = 10;
+    public int MinutosDeTentativas { get; set; } = 3;
+}

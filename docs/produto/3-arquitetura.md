@@ -39,7 +39,7 @@ O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
 | Serviço | .NET 8, C# 12, ASP.NET Core, API em `/api/v1`, erros em ProblemDetails | ADR-001, ADR-002 |
 | Banco | PostgreSQL (`webchat_production`), Entity Framework Core 8 + Npgsql | ADR-002, ADR-009 |
 | Plataforma | Banco `plataforma` (do SINC), lido por um segundo contexto do EF, sem migrações | ADR-003 |
-| Administração | Razor Pages, login próprio com usuários da plataforma, cookie de sessão | ADR-002, ADR-003 |
+| Administração | Razor Pages sem JavaScript, login próprio com usuários da plataforma (senha bcrypt, conferida com BCrypt.Net-Next), cookie de sessão; chaves de proteção do ASP.NET Core no banco do webchat | ADR-002, ADR-003 |
 | Janela do cliente | Página estática com JavaScript simples, num quadro dentro do Shadow DOM do painel | ADR-002, ADR-005 |
 | Bolinha | `sinc.js` do SINC (React no Shadow DOM) | ADR-005, ADR-008 |
 | Identidade de quem usa o ERP | Passe do chat (JWT HS256, segredo próprio), emitido pelo SINC | ADR-004 |
@@ -57,8 +57,8 @@ O SERPIA pode rodar em outro servidor (QA-001); o webchat só muda o endereço.
 | Trabalhador da IA | `Trabalho/` | Pega perguntas pendentes, chama a IA, grava resposta, encaminhamento (texto de `Encaminhamento.Texto`) ou falha (ADR-006); encerra as conversas inativas | Escrever texto fora da configuração dos textos |
 | Clientes de IA | `Ia/` | Um por sistema, no contrato do ADR-007: a IA simulada ou o cliente HTTP, com endereço e credencial da configuração; lê a resposta e descarta texto que cita WhatsApp ou telefone (RN-IA-05) | Guardar estado; tentar de novo sozinho (RN-IA-04) |
 | Dados | `Dados/` | Contexto do EF, entidades e migrações do banco do webchat | Tocar no banco da plataforma |
-| Plataforma | (M4) | Lê usuários, papéis, permissões e nomes; grava o catálogo de permissões do webchat (ADR-003) | Criar ou alterar tabelas da plataforma |
-| Administração | (M4) | Login, lista, indicadores, detalhe com o caminho da IA (capítulo 7) | Editar conversas |
+| Plataforma | `Plataforma/` | Contexto do EF só de leitura (`PlataformaDbContext`, sem migrações; gravar lança erro); login e permissões (`AcessoDaSidim`); nomes de sistema, cliente e pessoa (`NomesDaPlataforma`); catálogo de permissões do webchat, gravado ao subir (`CatalogoDePermissoes`, ADR-003) | Criar ou alterar tabelas da plataforma; ler `sessions`; gravar fora de `permissions` |
+| Administração | `Administracao/` (páginas em `Administracao/Paginas/`, estilo em `wwwroot/admin/`) | Login, cookie e conferência a cada página (`ConfiguracaoDaAdministracao`), limite de tentativas, lista com filtros e indicadores e detalhe com o caminho da IA (`ConsultaDeConversas`, `CaminhoDaIa`), textos da tela (`Exibicao`) (capítulo 7) | Editar ou apagar conversas (RN-AD-07) |
 | Janela | `wwwroot/janela/` | Interface do cliente (capítulo 5) | Guardar o passe fora da memória |
 | Página de teste | `HostDeTeste/` | Faz o papel do ERP com o `sinc.js`, só em desenvolvimento | Ser publicada |
 
@@ -74,16 +74,18 @@ Construído fora deste repositório:
 - Protocolo: sequência `conversas_protocolo_seq`, no formato `CH-000001`.
 - Banco em UTC; tela no horário de Brasília.
 - Nenhuma chave estrangeira cruza para a plataforma: sistema, `tenant_id` e `external_user_id` são valores simples.
-- O resultado completo da IA (diagnóstico, passos, métricas) fica com a resposta, em JSON.
+- O resultado completo da IA (diagnóstico, passos, métricas) fica com a resposta, em JSON. A administração lê dele o caminho da IA e o custo (`metricas.custoEstimadoUsd`); o tempo de resposta é o `duracao_ms` que o webchat mede na chamada.
+- Tabela `data_protection_keys` (M4): as chaves do ASP.NET Core Data Protection, que protegem o cookie e o antiforgery da administração. Ficam no banco para o cookie valer depois de reiniciar o serviço; são gravadas sem cifra, protegidas pelo acesso ao banco. Índice `ix_conversas_aberta_em` para a lista da administração.
+- Os dois bancos não se juntam numa consulta: a lista busca as conversas no banco do webchat e depois, na plataforma, só os nomes dos sistemas, clientes e pessoas daquela página.
 
 ## Identidade e acesso
 
 | Quem | Como entra | O que pode | ADR |
 |---|---|---|---|
 | Pessoa no ERP | Passe do chat no cabeçalho `Authorization` | Só a própria conversa (RN-CV-01) | ADR-004 |
-| Usuário da SIDIM | E-mail e senha da plataforma; cookie do webchat | O que as permissões `webchat.*` dão (RN-AD-02) | ADR-003 |
+| Usuário da SIDIM | E-mail e senha da plataforma; cookie `webchat_admin` (só HTTP, `Secure` fora do desenvolvimento, SameSite Lax, 12 horas sem uso). A cada página o webchat confere na plataforma: usuário ativo, a mesma senha (um carimbo do resumo da senha vai no cookie) e uma permissão `webchat.*` ativa; se não, volta ao login | O que as permissões `webchat.*` dão (RN-AD-02) | ADR-003 |
 | Webchat → IA | `Authorization: Bearer <credencial>` por sistema, só pelo servidor | Perguntar | ADR-007 |
-| Webchat → plataforma | Usuário de banco `webchat`, permissões aplicadas pelo SINC | Ler cadastros; gravar o próprio catálogo | ADR-003 |
+| Webchat → plataforma | Usuário de banco `webchat`, permissões aplicadas pelo SINC (`PermissoesDoWebchatNaPlataforma`, SINC ADR-041) | Ler cadastros; gravar o próprio catálogo | ADR-003 |
 
 ## Consistência, eventos e jobs
 
@@ -107,7 +109,8 @@ Construído fora deste repositório:
 
 - Log sem o conteúdo das conversas: nunca o texto, a pergunta enviada à IA nem a resposta (ADR-002). Registra id da pergunta, duração, sistema, tamanho e se precisou de pessoa. De uma exceção da IA, só o tipo (a mensagem pode repetir a pergunta). Um teste roda o fluxo inteiro com o log em nível Debug e confere que nenhum texto aparece.
 - A consulta curta da janela (ADR-006) não entra no log de aplicação: `Microsoft.AspNetCore` e `Microsoft.EntityFrameworkCore` ficam em Warning; `System.Net.Http.HttpClient` (chamadas à IA) também. A credencial da IA nunca vai para o log.
-- Rota `GET /api/v1/saude` com a situação do banco e das IAs, sem dados de conversa.
+- Rota `GET /api/v1/saude` com a situação do banco, da plataforma (`ok`, `falha` ou `sem_configuracao`) e das IAs, sem dados de conversa. O `status` geral segue só o banco do webchat: a conversa funciona sem a plataforma.
+- Administração no log: login aceito (só o id do usuário), recusado (sem o e-mail) e plataforma fora do ar (só o tipo do erro). Gravar o catálogo ao subir registra quantas permissões gravou ou o erro.
 - Métricas do piloto vêm dos eventos, na administração (RN-AD-04).
 
 ## Arquivos e API
@@ -116,7 +119,7 @@ Construído fora deste repositório:
 |---|---|---|
 | Janela | Passe do chat | As rotas de `/api/v1/conversa`, abaixo (fechadas no M1) |
 | Monitoramento | Nenhuma | `GET /api/v1/saude` |
-| Equipe da SIDIM | Cookie do webchat | Páginas da administração (Razor Pages, M4) |
+| Equipe da SIDIM | Cookie do webchat | Páginas da administração, abaixo (M4) |
 | SINC (rota do SINC) | Token do painel | `POST /api/v1/chat/passe` no SINC (ADR-004; entregue no M3: segredo do passe em `WEBCHAT_PASSE_SECRET` e endereço do webchat em `WEBCHAT_URL` no servidor do SINC, decisão no ADR-040 do SINC) |
 | Página de teste (só em desenvolvimento) | Nenhuma | `GET /dev/host`; `POST /dev/passe` |
 
@@ -135,6 +138,18 @@ Todas exigem `Authorization: Bearer <passe do chat>` e devolvem o **estado da ja
 Em todas: 401 `passe_invalido` (sem passe, assinatura, emissor, público, algoritmo ou validade errados, ou sem sistema, cliente ou pessoa) e 503 `indisponivel` (chave geral desligada ou sistema sem IA).
 
 Erros em ProblemDetails (`application/problem+json`): `detail` traz o texto que a janela mostra, em português, dizendo o que fazer; `codigo` diz qual recusa foi. A mesma chave de envio repetida devolve 202 sem criar outra pergunta. Avaliar de novo com o mesmo valor devolve 200 sem novo evento.
+
+### Páginas da administração
+
+| Rota | Faz |
+|---|---|
+| `GET /` | Leva a `/conversas` |
+| `GET /entrar`, `POST /entrar` | Login (`email`, `senha`, antiforgery). Recusas: e-mail ou senha incorretos e usuário inativo têm a mesma mensagem; sem permissão do webchat; muitas tentativas; plataforma fora do ar ou não configurada. `?voltar=` só aceita caminho do próprio webchat; `?motivo=` (`sem_acesso`, `sessao_encerrada`, `indisponivel`) diz por que a sessão acabou |
+| `POST /sair` | Encerra a sessão (antiforgery) |
+| `GET /conversas` | Lista e indicadores. Filtros: `de`, `ate` (datas, no horário de Brasília), `sistema`, `cliente` (`sistema:tenant`), `origem`, `precisou=1`, `nao_ajudou=1`, `pagina`. `protocolo=` leva ao detalhe |
+| `GET /conversas/{protocolo}` | Detalhe; protocolo fora do formato (`ch-16`) leva ao formato certo (`CH-000016`); sem a conversa, 404 |
+
+Sem login, as páginas levam a `/entrar`. Os redirecionamentos levam só o caminho, sem esquema nem host, para valer atrás do nginx sem configurar cabeçalhos de proxy. Todas respondem com `Cache-Control: no-store` e CSP `default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`.
 
 ### Mensagens entre o `sinc.js` e a janela
 
@@ -169,19 +184,22 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 | `Ias:<sistema>:NomeDoSistema`, `Endereco`, `Credencial`, `TempoLimiteSegundos`, `Simulada`, `AtrasoSimuladoMs` | `TempoLimiteSegundos` 200 | Uma IA por sistema (ADR-007); `Credencial` é segredo (`Ias__serp__Credencial`). Conferida ao subir: IA de verdade precisa de `Endereco` `http` ou `https` completo e de `Credencial`; fora do desenvolvimento, `https` (ou na própria máquina) e credencial com 32 caracteres ou mais; IA simulada não sobe em produção |
 | `Trabalho:Ativo`, `Trabalho:ChamadasSimultaneas`, `Trabalho:MinutosEntreVarredurasDeInativas` | `true`, 2, 5 | Trabalhador da IA |
 | `Janela:QuadroPermitidoEm` | `https:` | `frame-ancestors` da janela |
+| `ConnectionStrings:Plataforma` | — (segredo) | Banco `plataforma`, com o usuário `webchat` (ADR-003). Obrigatória em produção (o serviço não sobe sem ela); vazia em desenvolvimento, a administração mostra que a plataforma não está ligada e a conversa funciona |
+| `Plataforma:RegistrarCatalogoAoIniciar` | `true` | Grava o catálogo de permissões do webchat na plataforma ao subir |
+| `Administracao:HorasDeSessao`, `ConversasPorPagina`, `TentativasDeLogin`, `MinutosDeTentativas` | 12, 50, 10, 3 | Sessão sem uso, tamanho da página da lista, tentativas erradas de login por e-mail na janela de minutos (RN-AD-01, RN-AD-03) |
 
 ## Frontend
 
 - Janela: página `/janela/` (`wwwroot/janela/`: `index.html`, `janela.css`, `janela.js` e `texto.js`, que separa os links `https` do texto), JavaScript simples sem framework, ES2017, só recursos do Safari anterior à 16.4; texto simples na conversa, montado com `textContent` (RN-CV-06); tema claro e escuro do painel por parâmetro (RN-CV-13); sem cookie; cache `no-cache`.
 - Cabeçalhos: a janela tem CSP só com os arquivos do próprio webchat (`default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`) e `frame-ancestors` de `Janela:QuadroPermitidoEm`. O resto do webchat tem `X-Frame-Options: DENY` e `frame-ancestors 'none'`. Todas as respostas têm `nosniff` e `Referrer-Policy: no-referrer`.
-- Administração: Razor Pages, com as cores e fontes do painel do SINC.
+- Administração: Razor Pages sem JavaScript, `wwwroot/admin/admin.css` com as cores da janela (as do painel do SINC), claro e escuro pelo sistema operacional. Todo conteúdo de conversa vai codificado pelo Razor.
 - Bolinha: no `sinc.js` (SINC), sem dependências novas; medir o tamanho do `sinc.js` antes e depois (`npm run build:panel` no SINC).
 
 ## Implantação e ambientes
 
 - Produção no servidor do SINC, no modelo do ReportS (ADR-010): usuário `webchat`, `/var/www/webchat`, serviço `webchat-web` em `127.0.0.1:3200`, nginx em `webchat.sidim.com.br`, Let's Encrypt, banco `webchat_production`.
-- Desenvolvimento: `dotnet run --project src/Webchat.Api` (`http://localhost:5090`), PostgreSQL local com os bancos `webchat_development` e, a partir do M4, `plataforma_development` (criada pelas migrações do SINC), IA simulada, SERPIA simulado ou SERPIA local. O SERPIA local roda com `OPENAI_API_KEY`, `Projeto__Raiz` (uma cópia do SERP) e `Webchat__Credencial` (a mesma do webchat), na porta 5080. O SERPIA simulado (`dotnet run --project tools/SerpiaSimulada`, `http://localhost:5080`) tem o mesmo `POST /api/chat` do SERPIA, exige a credencial do webchat e responde com a IA simulada, imitando pedido de atendente e xingamento; para usá-lo, o `appsettings.Local.json` do webchat leva `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a mesma `Credencial` do `tools/SerpiaSimulada/appsettings.json`. A página de teste `http://localhost:5090/dev/host` faz o papel do ERP com o `sinc.js`: escolhe pessoa, cliente, sistema, tipo de passe e tema; a IA simulada aceita comandos na pergunta (`[lenta:N]`, `[erro]`, `[falha-uma-vez]`, `[pessoa]` (orientação com o motivo `certificado_digital`), `[pessoa-sem-texto]` (pedido de atendente), `[motivo:<motivo>]` (encaminhamento sem texto com o motivo dado, por exemplo `[motivo:xingamento]`), `[vazia]`, `[invalida]`, `[link]`).
-- Testes: `dotnet test` cria um banco `webchat_test_<id>` pelas migrações e o apaga no fim (servidor em `WEBCHAT_TEST_DB`; padrão, o PostgreSQL local). Nenhum teste chama uma IA de verdade: o cliente HTTP é testado contra um SERPIA falso, num servidor HTTP da própria máquina (`SerpiaFalsa`). Os testes do texto da janela rodam com `node --test tests/janela/*.test.mjs`.
+- Desenvolvimento: `dotnet run --project src/Webchat.Api` (`http://localhost:5090`), PostgreSQL local com os bancos `webchat_development` e, a partir do M4, `plataforma_development` (criado pelas migrações do SINC; o webchat entra com o usuário `webchat`, depois de `WEBCHAT_DATABASE_USER=webchat bin/rails plataforma:permissoes_webchat` no SINC; usuários e papéis de teste no SINC Admin), IA simulada, SERPIA simulado ou SERPIA local. O SERPIA local roda com `OPENAI_API_KEY`, `Projeto__Raiz` (uma cópia do SERP) e `Webchat__Credencial` (a mesma do webchat), na porta 5080. O SERPIA simulado (`dotnet run --project tools/SerpiaSimulada`, `http://localhost:5080`) tem o mesmo `POST /api/chat` do SERPIA, exige a credencial do webchat e responde com a IA simulada, imitando pedido de atendente e xingamento; para usá-lo, o `appsettings.Local.json` do webchat leva `Ias:serp` com `Simulada` falso, `Endereco` `http://localhost:5080/api/chat` e a mesma `Credencial` do `tools/SerpiaSimulada/appsettings.json`. A página de teste `http://localhost:5090/dev/host` faz o papel do ERP com o `sinc.js`: escolhe pessoa, cliente, sistema, tipo de passe e tema; a IA simulada aceita comandos na pergunta (`[lenta:N]`, `[erro]`, `[falha-uma-vez]`, `[pessoa]` (orientação com o motivo `certificado_digital`), `[pessoa-sem-texto]` (pedido de atendente), `[motivo:<motivo>]` (encaminhamento sem texto com o motivo dado, por exemplo `[motivo:xingamento]`), `[vazia]`, `[invalida]`, `[link]`).
+- Testes: `dotnet test` cria um banco `webchat_test_<id>` pelas migrações e o apaga no fim (servidor em `WEBCHAT_TEST_DB`; padrão, o PostgreSQL local). Os testes da administração criam também um banco `plataforma_test_<id>`, com a estrutura de `tests/Webchat.Tests/Plataforma/estrutura.sql` (cópia do que as migrações do SINC criam), e um papel de banco com só as permissões de `permissoes-do-webchat.sql` (cópia de `PermissoesDoWebchatNaPlataforma`); por isso o usuário `webchat` do PostgreSQL local precisa de CREATEDB e CREATEROLE. Mudou a plataforma ou as permissões no SINC naquilo que o webchat usa: atualize as duas cópias. Nenhum teste chama uma IA de verdade: o cliente HTTP é testado contra um SERPIA falso, num servidor HTTP da própria máquina (`SerpiaFalsa`). Os testes do texto da janela rodam com `node --test tests/janela/*.test.mjs`.
 - Ordem de publicação quando os dois mudam: SINC primeiro (permissões na plataforma), depois o webchat.
 
 ## Status dos tópicos
@@ -190,7 +208,7 @@ A janela é aberta em `https://webchat.sidim.com.br/janela/?sistema=<codigo>&tem
 |---|---|---|
 | Serviço próprio | Decidido | ADR-001 |
 | Stack e banco | Decidido | ADR-002 |
-| Usuários e permissões | Decidido | ADR-003 |
+| Usuários e permissões | Decidido; entregue no M4 | ADR-003 |
 | Identidade de quem usa o ERP | Decidido | ADR-004 |
 | Bolinha e janela | Decidido | ADR-005 |
 | Fila e consulta curta | Decidido | ADR-006 |

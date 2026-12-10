@@ -1,0 +1,24 @@
+@page "/entrar"
+@model EntrarModel
+@{
+    ViewData["Title"] = "Entrar";
+}
+<section class="entrar">
+    <h1>Entrar</h1>
+    <p class="fraco">Use o e-mail e a senha da SIDIM, os mesmos do SINC.</p>
+
+    @if (Model.Aviso is not null)
+    {
+        <p class="aviso" role="alert">@Model.Aviso</p>
+    }
+
+    <form method="post" class="formulario">
+        <input type="hidden" name="voltar" value="@Model.Voltar">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required value="@Model.Email" autofocus>
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+        <button type="submit" class="botao">Entrar</button>
+    </form>
+    <p class="fraco pequeno">Esqueceu a senha? Peça um novo convite ou a redefinição a quem gerencia os usuários no SINC.</p>
+</section>

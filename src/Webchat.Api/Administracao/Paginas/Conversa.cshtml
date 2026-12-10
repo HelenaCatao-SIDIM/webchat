@@ -1,0 +1,162 @@
+@page "/conversas/{protocolo}"
+@model ConversaModel
+@if (Model.Detalhe is null)
+{
+    ViewData["Title"] = "Conversa não encontrada";
+    <p class="voltar"><a href="/conversas">← Conversas</a></p>
+    <h1>Conversa não encontrada</h1>
+    <p>Nenhuma conversa com o protocolo @Model.NaoEncontrada. Confira o número no resumo e busque de novo na lista.</p>
+    return;
+}
+@{
+    var conversa = Model.Detalhe.Conversa;
+    ViewData["Title"] = conversa.Protocolo;
+    var sistema = Model.Nomes.Sistema(conversa.Sistema);
+    var cliente = Model.Nomes.Cliente(conversa.Sistema, conversa.TenantId);
+    var pessoa = Model.Nomes.Pessoa(conversa.Sistema, conversa.TenantId, conversa.ExternalUserId);
+}
+<p class="voltar"><a href="/conversas">← Conversas</a></p>
+<h1>Conversa @conversa.Protocolo</h1>
+
+<dl class="ficha">
+    <div><dt>Sistema</dt><dd>@(sistema ?? conversa.Sistema)</dd></div>
+    <div><dt>Cliente</dt><dd>@(cliente ?? conversa.TenantId)@if (cliente is not null) {<span class="id">@conversa.TenantId</span>}</dd></div>
+    <div><dt>Pessoa</dt><dd>@(pessoa ?? conversa.ExternalUserId)@if (pessoa is not null) {<span class="id">@conversa.ExternalUserId</span>}</dd></div>
+    <div><dt>Origem</dt><dd>@Exibicao.Origem(conversa.Origem)</dd></div>
+    <div><dt>Situação</dt><dd>@Exibicao.Situacao(conversa.Situacao, conversa.Desfecho)</dd></div>
+    <div><dt>Precisou de pessoa</dt><dd>@(conversa.PrecisouDePessoa ? "Sim" : "Não")</dd></div>
+    <div><dt>Aberta em</dt><dd>@Exibicao.Data(conversa.AbertaEm)</dd></div>
+    <div><dt>Última mensagem</dt><dd>@Exibicao.Data(conversa.UltimaMensagemEm)</dd></div>
+    @if (conversa.EncerradaEm is DateTimeOffset encerrada)
+    {
+        <div><dt>Encerrada em</dt><dd>@Exibicao.Data(encerrada)</dd></div>
+    }
+    @if (conversa.AreaDaTela is not null)
+    {
+        <div><dt>Área da tela</dt><dd>@conversa.AreaDaTela</dd></div>
+    }
+    @if (conversa.TextoDoErro is not null)
+    {
+        <div class="largo"><dt>Erro na tela</dt><dd class="texto">@conversa.TextoDoErro</dd></div>
+    }
+</dl>
+
+<p class="fraco pequeno">Horários de Brasília. Só leitura: no piloto ninguém edita nem apaga conversa.</p>
+
+<ol class="mensagens">
+    @foreach (var item in Model.Detalhe.Mensagens)
+    {
+        var m = item.Mensagem;
+        var lado = m.Remetente == Remetentes.Pessoa ? "pessoa" : m.Remetente == Remetentes.Sistema ? "sistema" : "sidinho";
+        <li class="mensagem @lado @(m.Tipo == TiposDeMensagem.Encaminhamento ? "encaminhamento" : "")">
+            <div class="balao">
+                <div class="quem">
+                    @(m.Remetente == Remetentes.Pessoa ? "Pessoa" : m.Remetente == Remetentes.Sistema ? "Sistema" : "Sidinho")
+                    @if (m.Tipo == TiposDeMensagem.Saudacao) { <span class="etiqueta">saudação</span> }
+                    @if (m.Tipo == TiposDeMensagem.Encaminhamento) { <span class="etiqueta">encaminhamento</span> }
+                    <time>@Exibicao.Hora(m.EnviadaEm)</time>
+                </div>
+                @if (item.TextoDescartado && m.Tipo == TiposDeMensagem.Encaminhamento)
+                {
+                    <p class="aviso pequeno">A IA respondeu com um texto que citava WhatsApp ou telefone; ele não foi mostrado à pessoa.</p>
+                }
+                <p class="texto">@m.Texto</p>
+                @if (m.Tipo == TiposDeMensagem.Pergunta && m.SituacaoDaPergunta == SituacoesDaPergunta.Falhou)
+                {
+                    <p class="falha">Sem resposta: @Exibicao.MotivoDaFalha(item.MotivoDaFalha)@(m.Tentativas > 1 ? $" ({m.Tentativas} tentativas)" : "")</p>
+                }
+                @if (m.Tipo == TiposDeMensagem.Pergunta && m.SituacaoDaPergunta == SituacoesDaPergunta.Pendente)
+                {
+                    <p class="fraco pequeno">Esperando a resposta da IA.</p>
+                }
+                @if (m.Tipo == TiposDeMensagem.Resposta)
+                {
+                    <p class="avaliacao @(m.Avaliacao == Avaliacoes.NaoAjudou ? "negativo" : m.Avaliacao == Avaliacoes.Ajudou ? "positivo" : "fraco")">Avaliação da pessoa: @Exibicao.Avaliacao(m.Avaliacao)</p>
+                }
+            </div>
+            @if (item.Caminho is { } caminho)
+            {
+                <details class="caminho" open>
+                    <summary>Caminho da IA</summary>
+                    <dl class="ficha compacta">
+                        <div><dt>Classificação</dt><dd>@Exibicao.Classificacao(caminho.Classificacao)</dd></div>
+                        <div><dt>Confiança</dt><dd>@Exibicao.Confianca(caminho.Confianca)</dd></div>
+                        <div>
+                            <dt>Precisa de pessoa</dt>
+                            <dd>
+                                @if (item.MotivoDoEncaminhamento is not null || caminho.PrecisaDePessoa)
+                                {
+                                    var motivo = item.MotivoDoEncaminhamento ?? caminho.MotivoDaIa;
+                                    <text>Sim: @Exibicao.MotivoDoEncaminhamento(motivo)</text>
+                                    @if (motivo is not null) {<span class="id">@motivo</span>}
+                                }
+                                else
+                                {
+                                    <text>Não</text>
+                                }
+                            </dd>
+                        </div>
+                        <div><dt>Tempo</dt><dd>@Exibicao.Tempo(caminho.TempoMs)</dd></div>
+                        <div>
+                            <dt>Tokens</dt>
+                            <dd>
+                                @if (caminho.TokensTotais is null && caminho.TokensDeEntrada is null)
+                                {
+                                    <text>—</text>
+                                }
+                                else
+                                {
+                                    <text>@Exibicao.Numero(caminho.TokensTotais ?? (caminho.TokensDeEntrada ?? 0) + (caminho.TokensDeSaida ?? 0)) (@Exibicao.Numero(caminho.TokensDeEntrada ?? 0) de entrada, @Exibicao.Numero(caminho.TokensDeSaida ?? 0) de saída)</text>
+                                }
+                            </dd>
+                        </div>
+                        <div><dt>Custo estimado</dt><dd>@Exibicao.Custo(caminho.CustoEstimadoUsd)</dd></div>
+                        @if (caminho.Revisao is not null)
+                        {
+                            <div><dt>Revisão do código</dt><dd>@caminho.Revisao</dd></div>
+                        }
+                    </dl>
+
+                    <h3>Passos</h3>
+                    @if (caminho.Passos.Count == 0)
+                    {
+                        <p class="fraco pequeno">A IA não informou passos.</p>
+                    }
+                    else
+                    {
+                        <ol class="passos">
+                            @foreach (var passo in caminho.Passos)
+                            {
+                                <li class="@(passo.Erro ? "com-erro" : "")">
+                                    <strong>@(passo.Ferramenta ?? "—")</strong>
+                                    <span class="fraco">@Exibicao.Tempo(passo.DuracaoMs)</span>
+                                    @if (passo.Erro) { <span class="etiqueta negativo">erro</span> }
+                                    @if (passo.Resumo is not null) { <span class="texto bloco">@passo.Resumo</span> }
+                                </li>
+                            }
+                        </ol>
+                    }
+
+                    <h3>Evidências</h3>
+                    @if (caminho.Evidencias.Count == 0)
+                    {
+                        <p class="fraco pequeno">A IA não informou evidências.</p>
+                    }
+                    else
+                    {
+                        <ul class="evidencias">
+                            @foreach (var evidencia in caminho.Evidencias)
+                            {
+                                <li>
+                                    <code>@(evidencia.Arquivo ?? "—")@(evidencia.Linhas is not null ? ":" + evidencia.Linhas : "")</code>
+                                    @if (evidencia.Metodo is not null) { <span class="fraco">@evidencia.Metodo</span> }
+                                    @if (evidencia.Explicacao is not null) { <span class="texto bloco">@evidencia.Explicacao</span> }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </details>
+            }
+        </li>
+    }
+</ol>

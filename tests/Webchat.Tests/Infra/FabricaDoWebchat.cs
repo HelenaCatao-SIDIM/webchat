@@ -17,7 +17,8 @@ public sealed class FabricaDoWebchat(
     BancoDeTeste banco,
     Dictionary<string, string?>? ajustes = null,
     IFabricaDeClientesDeIa? ia = null,
-    string ambiente = "Testing")
+    string ambiente = "Testing",
+    PlataformaDeTeste? plataforma = null)
     : WebApplicationFactory<Program>
 {
     public const string Segredo = "segredo-dos-testes-do-webchat-com-mais-de-32-bytes";
@@ -35,6 +36,10 @@ public sealed class FabricaDoWebchat(
             var valores = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Webchat"] = banco.Conexao,
+                // Em "Production" a plataforma é obrigatória: um endereço qualquer deixa os testes de produção
+                // conferirem o que querem conferir.
+                ["ConnectionStrings:Plataforma"] = plataforma?.Conexao
+                    ?? (ambiente == "Production" ? "Host=localhost;Database=plataforma_dos_testes_de_producao;Timeout=2" : ""),
                 ["Banco:MigrarAoIniciar"] = "true",
                 ["Passe:Segredo"] = Segredo,
                 ["Ias:serp:NomeDoSistema"] = "SERP",
@@ -55,6 +60,10 @@ public sealed class FabricaDoWebchat(
             if (ia is not null) servicos.Replace(ServiceDescriptor.Singleton(ia));
         });
     }
+
+    /// <summary>Um navegador da administração: guarda o cookie e não segue redirecionamentos.</summary>
+    public ClienteDaAdministracao Administracao() =>
+        new(CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true }));
 
     public ClienteDaJanela Janela(string? tenant = null, string? pessoa = null, string sistema = "serp") =>
         new(CreateClient(), Services.GetRequiredService<GeradorDePasse>(),

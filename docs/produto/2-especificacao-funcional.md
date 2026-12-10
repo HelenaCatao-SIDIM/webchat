@@ -6,6 +6,7 @@ Fonte oficial do comportamento do webchat e do Sidinho. Para o que é construíd
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| v1.4 | 10/12/2026 | Esclarecimentos do M4, sem mudar o que foi decidido: a sessão da administração e o limite de tentativas de login, e a sessão encerrada quando a senha muda ou o usuário fica inativo no SINC (RN-AD-01); período padrão, busca pelo protocolo como a pessoa digitar e páginas da lista (RN-AD-03); como cada indicador é calculado (RN-AD-04); falhas e texto descartado no detalhe (RN-AD-05). |
 | v1.3 | 09/12/2026 | Textos do Sidinho revisados pela Helena, todos na configuração (5.7, QA-003). Encaminhamento com texto por motivo e resumo para o suporte, com link do WhatsApp e "Copiar resumo" (RN-CV-08, ADR-011). RN-IA-05 esclarece que o WhatsApp vem do webchat, nunca da IA. Diretrizes de comunicação do Sidinho (RN-IA-06). A administração busca pelo protocolo (RN-AD-03). |
 | v1.2 | 09/12/2026 | M2: se um texto da IA citar WhatsApp ou telefone, o webchat não o mostra e vale só o encaminhamento (RN-IA-05). |
 | v1.1 | 09/12/2026 | Esclarecimentos do M1, sem mudar o que foi decidido: a conversa só é gravada na primeira pergunta (RN-CV-02); resposta da IA sem texto também encaminha (RN-CV-08); "Tentar de novo" só na última pergunta que falhou (RN-CV-09); o limite por hora conta perguntas novas e a mensagem recusada volta para a caixa (RN-CV-10); "Nova conversa" espera a resposta pendente e conversa esperando resposta não é encerrada por inatividade (RN-CV-11); o que vai no histórico para a IA (RN-IA-02); tipo da mensagem no modelo de dados (3). |
@@ -103,7 +104,7 @@ Sistemas (`erp_systems`), clientes (`customers`, `clients`), pessoas (`client_us
 
 ### Configuração do webchat
 
-IA de cada sistema (endereço e credencial), limites (RN-CV-10), textos do Sidinho (5.7), o WhatsApp do suporte (RN-CV-08) e a chave geral (RN-BO-02).
+IA de cada sistema (endereço e credencial), limites (RN-CV-10), textos do Sidinho (5.7), o WhatsApp do suporte (RN-CV-08), a chave geral (RN-BO-02) e a sessão e o limite de tentativas da administração (RN-AD-01).
 
 ## 4. Bolinha no ERP
 
@@ -215,11 +216,11 @@ Ainda sem revisão (QA-003): a oferta no erro e a mensagem do "Explicar" (RN-BO-
 
 No endereço do webchat, para os usuários da SIDIM.
 
-- **RN-AD-01**: O login é com o e-mail e a senha da plataforma SIDIM, os mesmos do SINC e do ReportS. Usuário inativo não entra. Convite, troca e redefinição de senha continuam no SINC Admin.
+- **RN-AD-01**: O login é com o e-mail e a senha da plataforma SIDIM, os mesmos do SINC e do ReportS. Usuário inativo não entra. Convite, troca e redefinição de senha continuam no SINC Admin. A sessão termina depois de 12 horas sem uso, em "Sair", e na próxima página depois que o usuário fica inativo ou a senha muda no SINC. Depois de 10 tentativas erradas com o mesmo e-mail em 3 minutos, o login pede para tentar de novo em alguns minutos.
 - **RN-AD-02**: O acesso é por permissão da plataforma, como no SINC e no ReportS. No piloto há uma: `webchat.conversas` ("Ver as conversas do Sidinho e o caminho da IA"). O papel Administrador tem todas. Quem não tem nenhuma permissão do webchat não entra. A permissão é conferida a cada acesso: revogar no SINC Admin vale na hora. Para todos verem as conversas, basta dar a permissão a todos os papéis.
-- **RN-AD-03**: A lista de conversas mostra, da mais recente para a mais antiga: protocolo, data, sistema, cliente, pessoa, origem, situação e desfecho, se precisou de pessoa e as avaliações. Filtros: período, sistema, cliente, origem, precisou de pessoa e avaliação "não ajudou"; busca pelo protocolo, que chega ao suporte no resumo (RN-CV-08). Só leitura.
-- **RN-AD-04**: Acima da lista, indicadores do período filtrado: conversas, conversas abertas por erro, percentual de respostas avaliadas como "ajudou" (entre as avaliadas), percentual de conversas que precisaram de pessoa, tempo médio de resposta e custo estimado da IA.
-- **RN-AD-05**: Ao abrir uma conversa: as mensagens em balões e, em cada resposta do Sidinho, o caminho da IA — classificação, confiança, motivo de "precisa de pessoa", passos (ferramenta, resumo e duração), evidências (arquivo e linhas), tempo, tokens e custo estimado — e a avaliação da pessoa.
+- **RN-AD-03**: A lista de conversas mostra, da mais recente para a mais antiga: protocolo, data, sistema, cliente, pessoa, origem, situação e desfecho, se precisou de pessoa e as avaliações. Filtros: período, sistema, cliente, origem, precisou de pessoa e avaliação "não ajudou"; busca pelo protocolo, que chega ao suporte no resumo (RN-CV-08). Só leitura. Sem período escolhido, a lista mostra os últimos 30 dias; as datas do filtro são dias inteiros no horário de Brasília. A busca aceita o protocolo como está no resumo (`CH-000123`) ou só o número (`123`, `ch-123`) e abre a conversa. A lista vem em páginas de 50.
+- **RN-AD-04**: Acima da lista, indicadores do período filtrado: conversas, conversas abertas por erro, percentual de respostas avaliadas como "ajudou" (entre as avaliadas), percentual de conversas que precisaram de pessoa, tempo médio de resposta e custo estimado da IA. As avaliações contam as respostas e os encaminhamentos avaliados. O tempo de resposta é o que a IA levou para responder cada pergunta, medido pelo webchat. O custo é a soma do custo estimado que a IA informou em cada resposta, em dólares; resposta sem custo informado não soma.
+- **RN-AD-05**: Ao abrir uma conversa: as mensagens em balões e, em cada resposta do Sidinho, o caminho da IA — classificação, confiança, motivo de "precisa de pessoa", passos (ferramenta, resumo e duração), evidências (arquivo e linhas), tempo, tokens e custo estimado — e a avaliação da pessoa. Pergunta sem resposta aparece com o motivo da falha. Quando a IA respondeu com um texto que citava WhatsApp ou telefone (RN-IA-05), o detalhe avisa que ele não foi mostrado à pessoa.
 - **RN-AD-06**: Os nomes de sistema, cliente e pessoa vêm da plataforma; sem nome cadastrado, aparece o identificador.
 - **RN-AD-07**: No piloto ninguém edita nem apaga conversa.
 
