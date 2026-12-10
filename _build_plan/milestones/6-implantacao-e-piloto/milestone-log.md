@@ -54,7 +54,7 @@ O M5 (abre no erro) não foi construído, porque espera a QA-002. A Helena pediu
   - `serpia-projeto.service` e `serpia-projeto.timer` (todo dia às 06:00 UTC, com o `scripts/sync-projeto.sh`);
   - `sudoers/serpia-deploy`;
   - `serpia.env.exemplo`.
-- `bin/deploy`: pull da `main`, compilação numa pasta nova, troca, reinício, saúde. Depois confere duas coisas:
+- `bin/deploy`: pull da `master` (a branch principal do SERPIA), compilação numa pasta nova, troca, reinício, saúde. Depois confere duas coisas:
   - que o SERPIA escuta só em `127.0.0.1`;
   - que o painel está fechado (`/api/conversas` responde 404) e o chat exige a credencial (401 sem ela).
 
@@ -139,7 +139,10 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 
 ## O que falta para fechar o M6
 
-1. Juntar a branch `claude/eloquent-turing-c59y3q` à `main` nos três repositórios (`sinc`, `serpia`, `webchat`): todo `bin/deploy` publica a `main`.
+1. Levar a branch `claude/eloquent-turing-c59y3q` para a branch que cada `bin/deploy` publica (conferido em 10/12/2026):
+   - `sinc`: juntar à `main` (5 commits à frente, sem conflito, nada da `claude/pensive-cray-j6o6ok`);
+   - `serpia`: juntar à `master`, a branch principal dele (5 commits à frente, sem conflito). O `bin/deploy` do SERPIA publica a `master`;
+   - `webchat`: o repositório ainda não tem `main`; a única branch é esta, que está como padrão no GitHub. Criar a `main` a partir dela e deixá-la como padrão.
 2. Decidir (o acesso ao Azure DevOps já foi decidido: token só de leitura, decisão 12):
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);

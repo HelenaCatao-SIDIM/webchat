@@ -15,7 +15,7 @@ Ensaiado em 10/12/2026 numa máquina Linux sem systemd: os `bin/deploy`, os mode
 
 ## Antes de começar
 
-- As branches do M3, M4 e M6 juntadas à `main` nos três repositórios (`sinc`, `serpia` e `webchat`): todo `bin/deploy` publica a `main`.
+- As branches do M3, M4 e M6 juntadas à branch principal de cada repositório, que é a que o `bin/deploy` publica: `main` no `sinc` e no `webchat`, `master` no `serpia`.
 - DNS: `webchat.sidim.com.br` apontando para o servidor do SINC.
 - Saída do servidor para: `github.com` (código), `api.nuget.org` (a compilação baixa os pacotes), `api.openai.com` (o modelo) e o Azure DevOps (o código do SERP).
 - Dois segredos novos, gerados uma vez (`openssl rand -hex 32`):
@@ -77,7 +77,11 @@ A pasta já tem o `.ssh`, então o código entra com `git init` em vez de `git c
 sudo -iu webchat bash -c 'cd /var/www/webchat && git init -q -b main && git remote add origin git@github.com:HelenaCatao-SIDIM/webchat.git && git fetch -q origin main && git checkout -q -f -B main origin/main'
 ```
 
-Repita para o SERPIA, com `serpia`, `/var/www/serpia` e `git@github.com:HelenaCatao-SIDIM/serpia.git`.
+Repita para o SERPIA, com `serpia`, `/var/www/serpia`, `git@github.com:HelenaCatao-SIDIM/serpia.git` e a branch `master` no lugar de `main`:
+
+```bash
+sudo -iu serpia bash -c 'cd /var/www/serpia && git init -q -b master && git remote add origin git@github.com:HelenaCatao-SIDIM/serpia.git && git fetch -q origin master && git checkout -q -f -B master origin/master'
+```
 
 ## 4. Bancos
 
