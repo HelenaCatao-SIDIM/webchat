@@ -155,6 +155,8 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 
     Ficou para depois: mandar um print na conversa, que precisa de anexo no webchat (a Helena sugeriu para um segundo momento).
 
+    Entrou na `master` junto com HelenaCatao-SIDIM/serpia#3, de outra sessão. O #3 mediu em produção que a regra de perguntar e a ferramenta obrigatória em toda pergunta pioravam as perguntas bem feitas. Antes, 2 de 2 respostas confirmadas; com a regra, 0 de 5. Por isso ele deixou as duas só para o relato vago e para a resposta a uma pergunta do agente. Ele também passou a responder saudação e agradecimento sem o modelo. Na junção (HelenaCatao-SIDIM/serpia#4, merge `b5ade32`), o desenho do #3 ficou inteiro: o pedido de contexto entrou porque vale só no primeiro relato vago, e o que ia para o prompt geral saiu.
+
 ## O que não foi verificado
 
 - O servidor de verdade: systemd (no ensaio, um imitador), o certificado e o HTTPS (o cookie da administração é `Secure`, então o login só funciona com o certificado), o IPv6 (o contêiner não tem; o site do nginx escuta nos dois).
@@ -174,7 +176,7 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);
    - o cliente do piloto.
-3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Os commits da chave (`2712626`) e das perguntas antes do encaminhamento (`8b74b9c`, decisão 14) já estão na `master` (HelenaCatao-SIDIM/serpia#2). Falta juntar o do pedido de contexto (`36b57ac`, decisão 15), publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
+3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Na `master` do SERPIA já estão a chave fora do appsettings e as perguntas antes do encaminhamento (HelenaCatao-SIDIM/serpia#2, decisão 14), a cortesia sem modelo (#3) e o pedido de contexto (#4, decisão 15). Falta publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
 4. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.
 5. Conferir o "Pronto quando" (passo 10 do passo a passo) e anotar a memória do servidor com o SERPIA.
 
