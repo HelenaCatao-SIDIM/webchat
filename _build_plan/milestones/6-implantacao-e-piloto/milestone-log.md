@@ -96,7 +96,7 @@ Resultados:
   - a saúde, com a revisão do código;
   - que escuta só em `127.0.0.1:3300`;
   - painel 404 e chat sem credencial 401.
-- Uma conversa de ponta a ponta pelo nginx, com um passe assinado com o segredo do ensaio: a pergunta foi aceita, o trabalhador chamou o SERPIA com a credencial e o SERPIA respondeu pelo modelo (7 iterações, cerca de 33 mil tokens de entrada). Como o "SERP" de mentira não tem a tela, a resposta foi "informação insuficiente", e o webchat mostrou o encaminhamento com o resumo. Eventos:
+- Uma conversa de ponta a ponta pelo nginx, com um passe assinado com o segredo do ensaio: a pergunta foi aceita, o trabalhador chamou o SERPIA com a credencial e o SERPIA respondeu pelo modelo (7 iterações, cerca de 33 mil tokens de entrada). A chave usada foi a que estava versionada no `appsettings.json` do SERPIA, não a falsa do `.env.local` do ensaio: ver a decisão 13. Como o "SERP" de mentira não tem a tela, a resposta foi "informação insuficiente", e o webchat mostrou o encaminhamento com o resumo. Eventos:
   - `aberta`;
   - `pergunta_enviada`;
   - `ia_respondeu` (11,8 s);
@@ -127,6 +127,12 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
     - na URL, ele ia para o log do `serpia-projeto` (o script escreve "Clonando <url>"), para a lista de processos e para o `.git/config` da cópia;
     - a URL não pode ter o `<organização>@` que o botão Clone do Azure põe: com usuário na URL, o git só aceita credencial desse usuário (testado com `git credential fill`);
     - o `sync-projeto.sh` passou a esconder usuário e token no log, se alguém os puser na URL.
+13. A chave da OpenAI estava versionada no `appsettings.json` do SERPIA (commit de 09/12/2026, repositório privado) e passava por cima da do servidor: o `Program.cs` lê o `Agente:ApiKey` antes do `OPENAI_API_KEY`. Em produção, a chave do `.env.local` seria ignorada. Correção:
+    - a chave saiu do `appsettings.json`;
+    - o `.env.local` do SERPIA usa `Agente__ApiKey`, que vale mesmo que um appsettings tenha outra;
+    - o teste `ConfiguracaoTests` falha se uma chave voltar a um appsettings versionado.
+
+    A chave antiga continua no histórico do Git e passou por este ambiente de trabalho: precisa ser revogada no painel da OpenAI, e o servidor usa uma nova.
 
 ## O que não foi verificado
 
@@ -139,16 +145,17 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 
 ## O que falta para fechar o M6
 
-1. Levar a branch `claude/eloquent-turing-c59y3q` para a branch que cada `bin/deploy` publica (conferido em 10/12/2026):
-   - `sinc`: juntar à `main` (5 commits à frente, sem conflito, nada da `claude/pensive-cray-j6o6ok`);
-   - `serpia`: juntar à `master`, a branch principal dele (5 commits à frente, sem conflito). O `bin/deploy` do SERPIA publica a `master`;
-   - `webchat`: o repositório ainda não tem `main`; a única branch é esta, que está como padrão no GitHub. Criar a `main` a partir dela e deixá-la como padrão.
+1. Feito em 10/12/2026: a branch foi levada para a que cada `bin/deploy` publica.
+   - `sinc`: juntada à `main` (HelenaCatao-SIDIM/sinc#19, merge `d6877be`);
+   - `serpia`: juntada à `master`, a branch principal dele (HelenaCatao-SIDIM/serpia#1, merge `870062c`). O `bin/deploy` do SERPIA publica a `master`;
+   - `webchat`: `main` criada a partir desta branch. Falta deixá-la como padrão no GitHub (Settings > General > Default branch): o proxy deste ambiente não muda configuração de repositório.
 2. Decidir (o acesso ao Azure DevOps já foi decidido: token só de leitura, decisão 12):
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);
    - o cliente do piloto.
-3. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.
-4. Conferir o "Pronto quando" (passo 10 do passo a passo) e anotar a memória do servidor com o SERPIA.
+3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Juntar à `master` do SERPIA o commit que tirou a chave.
+4. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.
+5. Conferir o "Pronto quando" (passo 10 do passo a passo) e anotar a memória do servidor com o SERPIA.
 
 ## O que o próximo milestone precisa saber
 

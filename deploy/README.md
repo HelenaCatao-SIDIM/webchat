@@ -21,7 +21,7 @@ Ensaiado em 10/12/2026 numa máquina Linux sem systemd: os `bin/deploy`, os mode
 - Dois segredos novos, gerados uma vez (`openssl rand -hex 32`):
   - o **segredo do passe**: vai no `.env.local` do webchat (`Passe__Segredo`) e no SINC (`WEBCHAT_PASSE_SECRET`);
   - a **credencial do webchat**: vai no `.env.local` do webchat (`Ias__serp__Credencial`) e no do SERPIA (`Webchat__Credencial`).
-- A chave da OpenAI do SERPIA.
+- Uma chave da OpenAI nova, criada só para o servidor (platform.openai.com > API keys). A que estava no `appsettings.json` do SERPIA até 10/12/2026 ficou no histórico do Git: revogue-a e não a use.
 - Um token pessoal do Azure DevOps só de leitura, para o SERPIA ler o código do SERP. No Azure DevOps, em User settings > Personal access tokens, confira:
   - a organização é a do SERP;
   - o escopo é só Code: Read;
@@ -111,7 +111,7 @@ Troque cada `TROQUE` (por exemplo, com `sudo -u webchat nano /var/www/webchat/.e
 
 - Webchat: as duas conexões com a senha do passo 4, o segredo do passe e a credencial do webchat.
 - SERPIA:
-  - a chave da OpenAI e a mesma credencial do webchat;
+  - a chave da OpenAI do servidor, em `Agente__ApiKey`, e a mesma credencial do webchat;
   - os preços do modelo (por milhão de tokens, da tabela do provedor; com zero, o custo aparece zerado na administração);
   - o ramo do SERP (`SERP_BRANCH`);
   - o repositório (`SERP_REPOSITORIO`), com a URL `https` **sem usuário nem token**: `https://dev.azure.com/<organização>/<projeto>/_git/<repositório>`. O botão Clone do Azure mostra `https://<organização>@dev.azure.com/...`: tire o `<organização>@`, senão o git não acha o token.
