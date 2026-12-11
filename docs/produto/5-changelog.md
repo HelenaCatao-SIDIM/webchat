@@ -60,7 +60,9 @@ ALTERADO
 - Especificação v1.2: RN-IA-05 ganha a barreira do webchat contra texto com WhatsApp ou telefone.
 - Especificação v1.3: textos do Sidinho revisados pela Helena (5.7), encaminhamento por motivo com o resumo para o suporte (RN-CV-08), RN-IA-05 esclarecida, diretrizes de comunicação (RN-IA-06) e busca pelo protocolo na administração (RN-AD-03).
 - Especificação v1.4: esclarecimentos do M4 na administração (RN-AD-01, RN-AD-03 a RN-AD-05), sem mudar o que foi decidido.
+- Especificação v1.5: o Sidinho afirma o que o sistema faz, com segurança, sem narrar a busca (RN-IA-06).
 - Saudação, demora, falha, indisponível, limites e avisos com os textos revisados. Todos os textos que a pessoa vê, inclusive as recusas da API, ficam na configuração (`Chat:Textos`). (QA-003)
 - O webchat não sobe com uma IA configurada pela metade (sem endereço ou credencial), com endereço `http` fora da própria máquina ou com a IA simulada em produção.
 - Quando falta informação, o Sidinho do SERP pergunta o que falta antes de encaminhar ao suporte. Num relato vago, ele primeiro entende a situação: o que a pessoa está fazendo, que tipo de nota, em que momento dá erro e qual mensagem aparece. Só depois procura a causa. Ele encaminha depois de duas perguntas sem resolver, ou quando o problema está fora do alcance dele. A mudança é no SERPIA; a pergunta aparece como resposta, sem o texto de encaminhamento. (RN-CV-06, RN-CV-08)
 - Saudação, agradecimento e despedida ("Oi, bom dia!", "Obrigada, deu certo!") recebem do Sidinho do SERP uma resposta pronta, sem esperar a IA e sem encaminhar. A mudança é no SERPIA. (RN-CV-06)
+- O Sidinho do SERP responde com segurança, como quem conhece o sistema: "A emissão da nota pode ser feita pela tela de Pedidos", e não "Encontrei o caminho de emissão da nota…". Se a resposta ainda narrar a busca, o SERPIA a reescreve antes de enviar. A mudança é no SERPIA. (RN-IA-06)

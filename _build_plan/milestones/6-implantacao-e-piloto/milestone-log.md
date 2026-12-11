@@ -157,6 +157,15 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
 
     Entrou na `master` junto com HelenaCatao-SIDIM/serpia#3, de outra sessão. O #3 mediu em produção que a regra de perguntar e a ferramenta obrigatória em toda pergunta pioravam as perguntas bem feitas. Antes, 2 de 2 respostas confirmadas; com a regra, 0 de 5. Por isso ele deixou as duas só para o relato vago e para a resposta a uma pergunta do agente. Ele também passou a responder saudação e agradecimento sem o modelo. Na junção (HelenaCatao-SIDIM/serpia#4, merge `b5ade32`), o desenho do #3 ficou inteiro: o pedido de contexto entrou porque vale só no primeiro relato vago, e o que ia para o prompt geral saiu.
 
+16. Terceiro teste (11/12/2026). A resposta veio como "Encontrei o caminho de emissão da nota a partir de Pedidos, na tela de Pedidos, no painel Nota fiscal, pela ação Criar nota. O sistema valida o pedido…". A Helena: o Sidinho tem que ser afirmativo, seguro da resposta, "A emissão da nota pode ser feita pela tela de Pedidos…", e não "encontrei". A causa estava no próprio prompt do SERPIA: as diretrizes de comunicação davam "encontrei" como exemplo de primeira pessoa.
+
+    Correção no SERPIA (`4ec4f7d`, branch `claude/eloquent-turing-c59y3q`), sem mudança no webchat:
+    - as diretrizes pedem que ele afirme o que o sistema faz, no presente, começando pela resposta, sem narrar a busca (encontrei, localizei, verifiquei, pelo que vi). Ele também não abre com o que não conseguiu concluir. A primeira pessoa fica para quando ele fala de si;
+    - a segurança vale para o que o sistema faz. Uma causa sem evidência continua dita como possibilidade (RN-IA-06, "não inventa informação");
+    - se a resposta ainda narrar a busca, o SERPIA a reescreve uma vez. Se a reescrita não servir, fica o texto original, sem encaminhar. A forma negada ("não encontrei o filtro") fica de fora: é como a limitação é dita.
+
+    RN-IA-06 complementada na Especificação v1.5. A `master` do SERPIA já tinha HelenaCatao-SIDIM/serpia#5, de outra sessão: na segunda rodada, o Sidinho não pergunta de novo o que a pessoa respondeu.
+
 ## O que não foi verificado
 
 - O servidor de verdade: systemd (no ensaio, um imitador), o certificado e o HTTPS (o cookie da administração é `Secure`, então o login só funciona com o certificado), o IPv6 (o contêiner não tem; o site do nginx escuta nos dois).
@@ -176,7 +185,7 @@ Tudo do ensaio foi apagado depois: usuários, pastas, unidades, sudoers, site do
    - o ramo do SERP que o SERPIA lê (`SERP_BRANCH`: o que está com os clientes);
    - os preços do modelo para o custo estimado (`Agente__Preco__*`; com zero, o custo aparece zerado na administração);
    - o cliente do piloto.
-3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Na `master` do SERPIA já estão a chave fora do appsettings e as perguntas antes do encaminhamento (HelenaCatao-SIDIM/serpia#2, decisão 14), a cortesia sem modelo (#3) e o pedido de contexto (#4, decisão 15). Falta publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
+3. Revogar a chave da OpenAI que estava no `appsettings.json` do SERPIA e criar uma nova só para o servidor (decisão 13). Na `master` do SERPIA já estão a chave fora do appsettings e as perguntas antes do encaminhamento (HelenaCatao-SIDIM/serpia#2, decisão 14), a cortesia sem modelo (#3) e o pedido de contexto (#4, decisão 15). O tom afirmativo (decisão 16) está na branch `claude/eloquent-turing-c59y3q` do SERPIA, ainda fora da `master`. Falta levá-lo à `master`, publicar o SERPIA de novo (`sudo -iu serpia /var/www/serpia/bin/deploy`) e repetir no piloto a pergunta da emissão de nota.
 4. Rodar `deploy/README.md` no servidor, na ordem: SINC, SERPIA, webchat.
 5. Conferir o "Pronto quando" (passo 10 do passo a passo) e anotar a memória do servidor com o SERPIA.
 
